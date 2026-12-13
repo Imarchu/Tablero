@@ -1,0 +1,7 @@
+{
+  "name": "gran-tablero-familiar",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "start": "node servidor-local.js" },
+  "engines": { "node": ">=18" }
+}
