@@ -119,8 +119,8 @@ function getState(c, me, v) {
     if (res && !isQ(k.c)) card.rw = isF(k.c) ? it.split("|")[1] : k.c == "pro" ? it.split(":")[0] : it;
     if (me == s.cur && k.rv && !isQ(k.c))                      // contenido privado: solo móvil del equipo que juega
       pv = k.c == "pro" ? { w: it.split(":")[0], f: it.split(":")[1] } : isF(k.c) ? { a: it.split("|")[1] } : { w: it };
-    else if (me >= 0 && me != s.cur && k.rv && isP(k.c))      // los OTROS equipos ven la palabra para poder comprobar si se acierta (nunca la pantalla central ni el equipo que juega)
-      pv = { o: 1, w: k.c == "pro" ? it.split(":")[0] : it, f: k.c == "pro" ? it.split(":")[1] : "" };
+    else if (me >= 0 && me != s.cur && k.rv && (isP(k.c) || isF(k.c)))      // los OTROS equipos ven la palabra/respuesta para poder comprobar si se acierta (nunca la pantalla central ni el equipo que juega)
+      pv = isF(k.c) ? { o: 1, a: it.split("|")[1] } : { o: 1, w: k.c == "pro" ? it.split(":")[0] : it, f: k.c == "pro" ? it.split(":")[1] : "" };
   }
   return { v: s.v, now: Date.now(), goal: s.goal || 6, mode: s.mode || "gajos", sp: s.sp || null, mv: s.mv || null, mvt: s.mvt, ph: s.ph, cur: s.cur, m: s.m, d: s.d, r: s.r, win: s.win, rk: s.rk, t: s.t, card: card, pv: pv };
 }
