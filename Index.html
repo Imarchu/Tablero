@@ -341,7 +341,8 @@ function host(){const s=S;M.className=s.ph=="lobby"?"":"w";syncShown(s);
 function team(){const s=S,t=s.t[me],my=s.cur==me,c=s.card;M.className="";
  if(my&&(s.ph=="ann"||s.ph=="spc")&&prevPhT=="roll"&&s.d&&animForT!=s.v){animForT=s.v;prevPhT=s.ph;
   M.innerHTML=`<div class=p style="text-align:center"><div class=dice id=dd style="font-size:100px">🎲</div><div class=sub>¡Tirando el dado!</div></div>`;
-  spin($("#dd"),s.d,()=>{if(S&&(S.ph=="ann"||S.ph=="spc")&&R=="team")team()},9);return}
+  {const ex=(s.mv&&s.mv.length>1?Math.min(10,Math.abs(s.mv[1]-s.mv[0])):0),w=(s.d+ex)*270+700;
+  spin($("#dd"),s.d,()=>{const q=$(".sub");if(q)q.textContent="Moviendo la ficha…";setTimeout(()=>{if(S&&(S.ph=="ann"||S.ph=="spc")&&R=="team")team()},w)},14);return}}
  let h=`<div class=hd><span class=tkb style="--tc:${COL[me]}">${tokOf(s,me)}</span><b>${esc(t.n)}</b> <span>${isO(s)?"🏁 "+t.p+"/"+s.goal:sum(t)+"/"+(s.goal||6)}</span> <span title="comodines">🃏${t.cm||0}</span>${t.sk>0?` <span title="racha">🔥${t.sk}</span>`:""}</div>${isO(s)?"":wedges(t)}<div class=p>`;
  if(s.ph=="lobby")h+=`Esperando a que empiece la partida…<br><small>${esc(t.mb.join(", "))}</small>`;
  else if(s.ph=="end")h+=`🏆 Gana ${esc(s.win)}<br>Vosotros: ${s.rk.indexOf(me)+1}.º puesto`;
