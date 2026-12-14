@@ -1,5 +1,5 @@
 /** TABLERO FAMILIAR MULTIJUGADOR (servidor)
- *  Archivos del proyecto: Code.gs (este), Banco.gs, Banco2.gs, Banco3.gs, Banco4.gs (preguntas) e Index.html (pantalla).
+ *  Archivos del proyecto: Code.gs (este), Banco.gs … Banco5.gs (preguntas) e Index.html (pantalla).
  *
  *  - Cada partida es una "sala" guardada en PropertiesService.
  *  - La pantalla central y los móviles consultan el estado (getState) y actúan con act().
@@ -21,10 +21,10 @@ const isQ = c => isT(c) || c == "mas";                            // preguntas c
 const isF = c => c == "rap" || c == "emo";                        // respuesta libre; la solución sale en el móvil
 const isP = c => c == "mim" || c == "dib" || c == "pro";          // palabra privada para quien actúa
 const cellCat = i => (i % 4 == 2 ? WEDGE[(i - 2) / 4] : NG[i - Math.floor((i + 1) / 4)]);   // casillas 2,6,10... = gajo
-// Banco principal + bancos extra (Banco2, Banco3 y Banco4.gs, si existen)
+// Banco principal + bancos extra (Banco2, Banco3, Banco4 y Banco5.gs, si existen)
 const bk = (c, l) => {
   let a = (typeof B !== "undefined" && B[c] && B[c][l - 1]) || [];
-  [typeof EXTRA !== "undefined" ? EXTRA : null, typeof EXTRA3 !== "undefined" ? EXTRA3 : null, typeof EXTRA4 !== "undefined" ? EXTRA4 : null]
+  [typeof EXTRA !== "undefined" ? EXTRA : null, typeof EXTRA3 !== "undefined" ? EXTRA3 : null, typeof EXTRA4 !== "undefined" ? EXTRA4 : null, typeof EXTRA5 !== "undefined" ? EXTRA5 : null]
     .forEach(x => { if (x && x[c] && x[c][l - 1]) a = a.concat(x[c][l - 1]); });
   return a;
 };
@@ -42,13 +42,14 @@ function doGet() {
 }
 
 // La pantalla central crea la sala con n equipos (de 1 a 6)
-function createRoom(n) {
+function createRoom(n, goal) {
   n = Math.max(1, Math.min(6, +n || 1));
+  goal = [3, 4, 6].indexOf(+goal) >= 0 ? +goal : 4;      // gajos necesarios para ganar: 3 (corta), 4 (normal) o 6 (larga)
   const L = "ABCDEFGHJKLMNPQRSTUVWXYZ";
   const c = Array.from({ length: 4 }, () => L[Math.floor(Math.random() * L.length)]).join("");
   save(c, {
-    n: n, cur: 0, ph: "lobby", m: "", u: [],
-    t: Array.from({ length: n }, () => ({ n: "", mb: [], j: 0, p: 0, w: [0, 0, 0, 0, 0, 0], pt: [0, 0, 0, 0, 0, 0] }))
+    n: n, goal: goal, cur: 0, ph: "lobby", m: "", u: [],
+    t: Array.from({ length: n }, () => ({ n: "", mb: [], j: 0, p: 0, w: [0, 0, 0, 0, 0, 0], pt: [0, 0, 0, 0, 0, 0], cm: 1, sk: 0 }))
   });
   return c;
 }
@@ -72,9 +73,10 @@ function getState(c, me, v) {
   let card = null, pv = null;
   if (s.card) {
     const k = s.card, it = bk(k.c, k.l)[k.i], res = s.ph == "res", show = s.ph == "card" || res;
-    card = { c: k.c, l: k.l, w: k.w, pf: k.pf, rv: k.rv, dl: k.dl };
+    card = { c: k.c, l: k.l, w: k.w, pf: k.pf, rv: k.rv, dl: k.dl, f: k.x ? 1 : 0 };
     if (isQ(k.c) && show) {                                   // test: pregunta y opciones, solo cuando toca
-      const a = it.split("|"); card.q = a[0]; card.o = k.o.map(j => a[1 + j]);
+      const a = it.split("|"); card.q = a[0];
+      card.o = k.o.map((j, pos) => (k.x && !res && k.x.indexOf(pos) >= 0) ? null : a[1 + j]);   // comodín 50/50: dos opciones ocultas
       if (res) card.rc = k.o.indexOf(0);
     }
     if (isF(k.c) && k.rv) card.q = it.split("|")[0];           // rápidas y emojis: salen al empezar
@@ -83,7 +85,7 @@ function getState(c, me, v) {
     if (me == s.cur && k.rv && !isQ(k.c))                      // contenido privado: solo móvil del equipo que juega
       pv = k.c == "pro" ? { w: it.split(":")[0], f: it.split(":")[1] } : isF(k.c) ? { a: it.split("|")[1] } : { w: it };
   }
-  return { v: s.v, now: Date.now(), ph: s.ph, cur: s.cur, m: s.m, d: s.d, r: s.r, win: s.win, rk: s.rk, t: s.t, card: card, pv: pv };
+  return { v: s.v, now: Date.now(), goal: s.goal || 6, ph: s.ph, cur: s.cur, m: s.m, d: s.d, r: s.r, win: s.win, rk: s.rk, t: s.t, card: card, pv: pv };
 }
 
 // Saca una carta sin repetir dentro de la partida (s.u guarda las ya usadas)
@@ -106,7 +108,7 @@ function order(s, w) {
 }
 function finish(s, w) { s.ph = "end"; s.win = s.t[w].n; s.card = null; s.rk = order(s, w); }
 
-// Acciones: start, roll, buy, ready, reveal, ans, judge, timeout, next, go
+// Acciones: start, roll, buy, ready, reveal, fifty, skip, ans, judge, timeout, next, go, rematch
 // Devuelve el estado actualizado para quien actúa (ahorra una consulta extra)
 function act(c, me, a, x) {
   const L = LockService.getScriptLock(); L.waitLock(5000);
@@ -131,11 +133,22 @@ function act(c, me, a, x) {
       if (isQ(k.c)) k.dl = Date.now() + (k.c == "mas" ? TQ_MAS : TQ[k.l]) * 1000;   // tiempo límite en las de opciones
     } else if (mine && a == "reveal" && s.ph == "card" && !isQ(k.c) && !k.rv) {
       k.rv = 1; k.dl = Date.now() + TIME[k.c] * 1000;
+    } else if (mine && a == "fifty" && s.ph == "card" && isT(k.c) && !k.x && (p.cm || 0) > 0) {
+      p.cm--;                                                            // comodín 50/50: quita dos opciones incorrectas
+      const wr = []; k.o.forEach((j, pos) => { if (j != 0) wr.push(pos); });
+      k.x = wr.sort(() => Math.random() - .5).slice(0, 2);
+    } else if (me == -1 && a == "skip" && (s.ph == "ann" || s.ph == "card") && k) {
+      if (k.x) p.cm = (p.cm || 0) + 1;                                   // si ya habían gastado el comodín, se les devuelve
+      pick(s, k.c, k.l, !!k.w);                                          // la pantalla central cambia la pregunta (por repetida, mala…)
+    } else if (me == -1 && a == "rematch" && s.ph == "end") {
+      s.t.forEach(t => { t.p = 0; t.w = [0, 0, 0, 0, 0, 0]; t.pt = [0, 0, 0, 0, 0, 0]; t.cm = 1; t.sk = 0; });
+      s.cur = (s.cur + 1) % s.n; s.ph = "roll"; s.m = "¡Revancha! Mismas preguntas sin repetir."; s.card = null; s.r = null; s.d = 0; s.win = null; s.rk = null;
+      if (s.u.length > 150) s.u = s.u.slice(-150);
     } else if (a == "timeout" && s.ph == "card" && isQ(k.c) && Date.now() >= k.dl - 400) {
-      s.r = { ok: false };
+      s.r = { ok: false }; p.sk = 0;
       s.m = "⏰ ¡Tiempo! " + p.n + " no responde a tiempo. Pasa el turno.";
       s.ph = "res";
-    } else if (mine && s.ph == "card" && (isQ(k.c) ? a == "ans" : a == "judge" && k.rv)) {
+    } else if (mine && s.ph == "card" && (isQ(k.c) ? (a == "ans" && !(k.x && k.x.indexOf(x) >= 0)) : a == "judge" && k.rv)) {
       const late = isQ(k.c) && Date.now() > k.dl + 2500;               // respuesta fuera de tiempo
       const ok = !late && (isQ(k.c) ? k.o[x] == 0 : !!x), wi = WEDGE.indexOf(k.c);
       let gain = "¡Bien hecho!";
@@ -143,10 +156,15 @@ function act(c, me, a, x) {
         if (k.w) { p.w[wi] = 1; gain = "¡Gajo conseguido!"; }
         else if (wi >= 0) { p.pt[wi] += PTS[k.l]; gain = "+" + PTS[k.l] + " puntos"; }
       }
-      s.r = { ok: ok };
+      let rc = 0;
+      if (ok) {                                                          // racha: cada 3 aciertos seguidos → un comodín 50/50 más
+        p.sk = (p.sk || 0) + 1;
+        if (p.sk % 3 == 0) { p.cm = (p.cm || 0) + 1; rc = p.sk; }
+      } else p.sk = 0;
+      s.r = { ok: ok, rc: rc };
       s.m = ok ? "✅ " + p.n + ": " + gain + " Vuelve a tirar." : (late ? "⏰ ¡Tiempo! " + p.n + " no llega a tiempo. Pasa el turno." : "❌ " + p.n + " falla. Pasa el turno.");
       s.ph = "res";
-      if (ok && k.w && p.w.every(Boolean)) finish(s, s.cur);
+      if (ok && k.w && p.w.reduce((q, z) => q + z, 0) >= (s.goal || 6)) finish(s, s.cur);
     } else if (a == "next" && s.ph == "res") {
       const ok = s.r.ok; s.card = null; s.r = null; s.d = 0; s.m = "";
       if (ok) s.ph = "roll";                                             // acierta: vuelve a tirar
