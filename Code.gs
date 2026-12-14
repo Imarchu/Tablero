@@ -17,6 +17,8 @@ const PTS = [0, 25, 50, 75];                                      // puntos por 
 // Fichas entre las que puede elegir cada equipo (no se pueden repetir en una sala)
 const TOK = ["🐶", "🐱", "🦊", "🐼", "🦁", "🐸", "🐙", "🦄", "🚀", "⚽", "🎩", "🍕"];
 // MODO OCA: casillas del camino según la duración elegida (corta / normal / larga)
+const CATN = { geo: "🌍", cie: "🔬", art: "🎨", cin: "🎬", mus: "🎵", dep: "⚽" };
+const DEF_LEVEL = 2;                    // nivel de la pregunta al caer en TU casilla de gajo ya conseguido: si fallas, pierdes ese gajo
 const OCA_LEN = { 3: 45, 4: 63, 6: 90 };
 const OCA_CATS = ["geo", "cin", "mim", "cie", "mus", "pro", "art", "dep", "mas", "dib", "emo", "rap"];   // categorías que se repiten a lo largo del camino
 const OCA_BACK = [0, 2, 3, 4];          // casillas que retrocede quien falla una pregunta de nivel 1, 2 o 3
@@ -183,8 +185,10 @@ function act(c, me, a, x) {
       } else {
         p.p = (p.p + s.d) % SIZE;
         const cat = cellCat(p.p), g = p.p % 4 == 2 && !p.w[WEDGE.indexOf(cat)];   // casilla de gajo pendiente → nivel 3
-        const r = Math.random(), l = g ? 3 : (r < .2 ? 1 : r < .7 ? 2 : 3);       // casillas normales: 20 % / 50 % / 30 %
+        const df = p.p % 4 == 2 && !g && p.w[WEDGE.indexOf(cat)] == 1;            // casilla de un gajo que ya tienes → hay que defenderlo
+        const r = Math.random(), l = g ? 3 : df ? DEF_LEVEL : (r < .2 ? 1 : r < .7 ? 2 : 3);       // casillas normales: 20 % / 50 % / 30 %
         pick(s, cat, l, g);
+        if (df) s.card.d = 1;
       }
     } else if (!oca && mine && a == "buy" && s.ph == "roll" && p.pt[x] >= 100 && !p.w[x]) {
       p.pt[x] -= 100; s.m = p.n + " compra una pregunta de gajo"; s.d = 0;
@@ -207,8 +211,8 @@ function act(c, me, a, x) {
       if (s.u.length > 150) s.u = s.u.slice(-150);
     } else if (a == "timeout" && s.ph == "card" && isQ(k.c) && Date.now() >= k.dl - 400) {
       s.r = { ok: false }; p.sk = 0;
-      const b = oca ? ocaFail(s, p, k) : 0;
-      s.m = "⏰ ¡Tiempo! " + p.n + " no responde a tiempo" + (b ? " y retrocede " + b + (b == 1 ? " casilla" : " casillas") : "") + ". Pasa el turno.";
+      const b = oca ? ocaFail(s, p, k) : 0, lost = loseWedge(p, k);
+      s.m = "⏰ ¡Tiempo! " + p.n + " no responde a tiempo" + (b ? " y retrocede " + b + (b == 1 ? " casilla" : " casillas") : "") + (lost ? " y pierde el gajo " + lost : "") + ". Pasa el turno.";
       s.ph = "res";
     } else if (mine && s.ph == "card" && (isQ(k.c) ? (a == "ans" && !(k.x && k.x.indexOf(x) >= 0)) : a == "judge" && k.rv)) {
       const late = isQ(k.c) && Date.now() > k.dl + 2500;               // respuesta fuera de tiempo
@@ -224,7 +228,8 @@ function act(c, me, a, x) {
         if (p.sk % 3 == 0) { p.cm = (p.cm || 0) + 1; rc = p.sk; }
       } else p.sk = 0;
       const b = (!ok && oca) ? ocaFail(s, p, k) : 0;
-      const bk = b ? " y retrocede " + b + (b == 1 ? " casilla" : " casillas") : "";
+      const lost = (!ok && !oca) ? loseWedge(p, k) : "";
+      const bk = (b ? " y retrocede " + b + (b == 1 ? " casilla" : " casillas") : "") + (lost ? " y pierde el gajo " + lost : "");
       s.r = { ok: ok, rc: rc };
       s.m = ok ? "✅ " + p.n + ": " + gain + (oca && k.w ? " ¡Llega a la meta!" : " Vuelve a tirar.")
         : (late ? "⏰ ¡Tiempo! " + p.n + " no llega a tiempo" + bk + ". Pasa el turno." : "❌ " + p.n + " falla" + bk + ". Pasa el turno.");
@@ -246,6 +251,14 @@ function act(c, me, a, x) {
 }
 
 // Modo Oca: quien falla retrocede casillas (más cuanto más difícil era la pregunta)
+// Si se falla la pregunta de defensa de un gajo ya conseguido, se pierde ese gajo (y sus puntos de esa categoría vuelven a cero)
+function loseWedge(p, k) {
+  if (!k.d) return "";
+  const wi = WEDGE.indexOf(k.c);
+  if (wi < 0 || !p.w[wi]) return "";
+  p.w[wi] = 0; p.pt[wi] = 0;
+  return CATN[k.c] || "";
+}
 function ocaFail(s, p, k) {
   const b = k.w ? OCA_FINAL_BACK : OCA_BACK[k.l];
   p.p = Math.max(0, p.p - b); return b;
