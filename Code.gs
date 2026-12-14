@@ -33,11 +33,21 @@ const isF = c => c == "rap" || c == "emo";                        // respuesta l
 const isP = c => c == "mim" || c == "dib" || c == "pro";          // palabra privada para quien actúa
 const cellCat = i => (i % 4 == 2 ? WEDGE[(i - 2) / 4] : NG[i - Math.floor((i + 1) / 4)]);   // casillas 2,6,10... = gajo
 // Banco principal + bancos extra (Banco2, Banco3, Banco4 y Banco5.gs, si existen)
-const bk = (c, l) => {
+// Categorías de test: los niveles están desplazados para subir la dificultad (ver Banco6.gs):
+//   nivel 1 = antiguo nivel 2 · nivel 2 = antiguo nivel 3 + extra de nivel 2 · nivel 3 = solo preguntas difíciles de Banco6
+const SHIFT = ["geo", "cie", "art", "cin", "mus", "dep", "mas"];
+const rawBk = (c, l) => {
   let a = (typeof B !== "undefined" && B[c] && B[c][l - 1]) || [];
   [typeof EXTRA !== "undefined" ? EXTRA : null, typeof EXTRA3 !== "undefined" ? EXTRA3 : null, typeof EXTRA4 !== "undefined" ? EXTRA4 : null, typeof EXTRA5 !== "undefined" ? EXTRA5 : null]
     .forEach(x => { if (x && x[c] && x[c][l - 1]) a = a.concat(x[c][l - 1]); });
   return a;
+};
+const bk = (c, l) => {
+  if (SHIFT.indexOf(c) < 0 || typeof EXTRA6 === "undefined" || !EXTRA6[c]) return rawBk(c, l);
+  const x = EXTRA6[c];
+  if (l == 1) return rawBk(c, 2).concat(x[0] || []);
+  if (l == 2) return rawBk(c, 3).concat(x[1] || []);
+  return (x[2] || []).concat((typeof EXTRA7 !== "undefined" && EXTRA7[c]) || []);
 };
 const load = c => { const s = P.getProperty("r" + c); return s ? JSON.parse(s) : null; };
 const save = (c, s) => { s.v = (s.v || 0) + 1; P.setProperty("r" + c, JSON.stringify(s)); };
