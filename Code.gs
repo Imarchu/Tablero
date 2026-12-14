@@ -14,6 +14,17 @@ const TIME = { mim: 60, dib: 60, pro: 60, rap: 20, emo: 30 };              // se
 // Segundos para responder las preguntas de opciones: nivel 1, 2 y 3 (y "Más o menos"). Cámbialos a tu gusto.
 const TQ = [0, 30, 40, 45], TQ_MAS = 25;
 const PTS = [0, 25, 50, 75];                                      // puntos por nivel (1, 2, 3)
+// Fichas entre las que puede elegir cada equipo (no se pueden repetir en una sala)
+const TOK = ["🐶", "🐱", "🦊", "🐼", "🦁", "🐸", "🐙", "🦄", "🚀", "⚽", "🎩", "🍕"];
+// MODO OCA: casillas del camino según la duración elegida (corta / normal / larga)
+const OCA_LEN = { 3: 45, 4: 63, 6: 90 };
+const OCA_CATS = ["geo", "cin", "mim", "cie", "mus", "pro", "art", "dep", "mas", "dib", "emo", "rap"];   // categorías que se repiten a lo largo del camino
+const OCA_BACK = [0, 2, 3, 4];          // casillas que retrocede quien falla una pregunta de nivel 1, 2 o 3
+const OCA_FINAL_BACK = 3;               // si falla la pregunta de la meta
+const OCA_CALAVERA = 8;                 // casillas que retrocede la calavera
+const ocaCat = i => OCA_CATS[(Math.max(1, i) - 1) % OCA_CATS.length];
+const ocaLevel = (i, len) => (i < len / 3 ? 1 : i < 2 * len / 3 ? 2 : 3);       // más difícil según se acerca la meta
+const ocaSpecial = (i, len) => (i > 0 && i < len ? (i % 9 == 0 ? "oca" : i == len - 6 ? "calavera" : i % 13 == 0 ? "dados" : null) : null);
 const P = PropertiesService.getScriptProperties();
 
 const isT = c => WEDGE.indexOf(c) >= 0;                          // test de los 6 gajos
@@ -42,28 +53,40 @@ function doGet() {
 }
 
 // La pantalla central crea la sala con n equipos (de 1 a 6)
-function createRoom(n, goal) {
+// mode: "gajos" (clásico) u "oca" (llegar a la meta). goal: 3, 4 o 6 → gajos necesarios, o duración del camino en el modo Oca
+function createRoom(n, goal, mode) {
   n = Math.max(1, Math.min(6, +n || 1));
-  goal = [3, 4, 6].indexOf(+goal) >= 0 ? +goal : 4;      // gajos necesarios para ganar: 3 (corta), 4 (normal) o 6 (larga)
+  mode = mode == "oca" ? "oca" : "gajos";
+  goal = mode == "oca" ? (OCA_LEN[+goal] || OCA_LEN[4]) : ([3, 4, 6].indexOf(+goal) >= 0 ? +goal : 4);
   const L = "ABCDEFGHJKLMNPQRSTUVWXYZ";
   const c = Array.from({ length: 4 }, () => L[Math.floor(Math.random() * L.length)]).join("");
   save(c, {
-    n: n, goal: goal, cur: 0, ph: "lobby", m: "", u: [],
-    t: Array.from({ length: n }, () => ({ n: "", mb: [], j: 0, p: 0, w: [0, 0, 0, 0, 0, 0], pt: [0, 0, 0, 0, 0, 0], cm: 1, sk: 0 }))
+    n: n, goal: goal, mode: mode, cur: 0, ph: "lobby", m: "", u: [],
+    t: Array.from({ length: n }, () => ({ n: "", mb: [], k: "", j: 0, p: 0, w: [0, 0, 0, 0, 0, 0], pt: [0, 0, 0, 0, 0, 0], cm: 1, sk: 0 }))
   });
   return c;
 }
 
 // Un móvil se une: ocupa el primer hueco libre, con nombre de equipo y participantes
-function joinRoom(c, name, members) {
+function joinRoom(c, name, members, tok) {
   const L = LockService.getScriptLock(); L.waitLock(5000);
   try {
     const s = load(c); if (!s || s.ph != "lobby") return -1;
     const i = s.t.findIndex(t => !t.j); if (i < 0) return -1;
+    const taken = s.t.filter(t => t.j).map(t => t.k);                  // fichas ya cogidas: no se pueden repetir
+    if (tok && TOK.indexOf(tok) >= 0) { if (taken.indexOf(tok) >= 0) return -2; }
+    else tok = TOK.filter(x => taken.indexOf(x) < 0)[0];
+    s.t[i].k = tok;
     s.t[i].n = String(name || "Equipo").trim().slice(0, 30) || "Equipo";
     s.t[i].mb = String(members || "").split(/[,\n]/).map(x => x.trim().slice(0, 20)).filter(Boolean).slice(0, 10);
     s.t[i].j = 1; save(c, s); return i;
   } finally { L.releaseLock(); }
+}
+
+// Datos de una sala que aún no ha empezado (modo y fichas cogidas), para el formulario de los móviles
+function roomInfo(c) {
+  const s = load(c); if (!s || s.ph != "lobby") return null;
+  return { mode: s.mode || "gajos", goal: s.goal, taken: s.t.filter(t => t.j).map(t => t.k), free: s.t.filter(t => !t.j).length, tokens: TOK };
 }
 
 // Lo que ve cada dispositivo. v = versión que ya tiene (si no ha cambiado, devuelve solo {same:true})
@@ -85,7 +108,7 @@ function getState(c, me, v) {
     if (me == s.cur && k.rv && !isQ(k.c))                      // contenido privado: solo móvil del equipo que juega
       pv = k.c == "pro" ? { w: it.split(":")[0], f: it.split(":")[1] } : isF(k.c) ? { a: it.split("|")[1] } : { w: it };
   }
-  return { v: s.v, now: Date.now(), goal: s.goal || 6, ph: s.ph, cur: s.cur, m: s.m, d: s.d, r: s.r, win: s.win, rk: s.rk, t: s.t, card: card, pv: pv };
+  return { v: s.v, now: Date.now(), goal: s.goal || 6, mode: s.mode || "gajos", sp: s.sp || null, mv: s.mv || null, mvt: s.mvt, ph: s.ph, cur: s.cur, m: s.m, d: s.d, r: s.r, win: s.win, rk: s.rk, t: s.t, card: card, pv: pv };
 }
 
 // Saca una carta sin repetir dentro de la partida (s.u guarda las ya usadas)
@@ -103,10 +126,30 @@ function pick(s, cat, l, gajo) {
 
 // Clasificación: por gajos y luego por puntos (si w >= 0, ese equipo va el primero)
 function order(s, w) {
-  const sc = t => t.w.reduce((a, b) => a + b, 0) * 1000 + t.pt.reduce((a, b) => a + b, 0);
+  const sc = t => s.mode == "oca" ? t.p : t.w.reduce((a, b) => a + b, 0) * 1000 + t.pt.reduce((a, b) => a + b, 0);
   return s.t.map((t, i) => i).sort((a, b) => (b == w) - (a == w) || sc(s.t[b]) - sc(s.t[a]));
 }
 function finish(s, w) { s.ph = "end"; s.win = s.t[w].n; s.card = null; s.rk = order(s, w); }
+
+// Modo Oca: la pregunta de cada casilla (o la pregunta final de la meta)
+function pickOca(s, fin) {
+  const p = s.t[s.cur], i = fin ? Math.max(1, s.goal - 1) : p.p;
+  pick(s, ocaCat(i), fin ? 3 : ocaLevel(i, s.goal), fin);
+}
+// Modo Oca: casillas especiales (sin pregunta). Devuelve en s.sp lo que ha pasado; s.r.ok indica si vuelve a tirar
+function ocaApply(s, p, sp) {
+  s.ph = "spc"; s.r = { ok: true };
+  if (sp == "oca") {
+    const nx = p.p + 9 < s.goal ? p.p + 9 : 0;
+    s.sp = { t: "oca", m: nx ? "🪿 ¡De oca a oca y tiro porque me toca! Salta a la casilla " + nx + " y vuelve a tirar." : "🪿 ¡Oca! Vuelve a tirar." };
+    if (nx) p.p = nx;
+  } else if (sp == "dados") {
+    s.sp = { t: "dados", m: "🎲 ¡Casilla de dados! Vuelve a tirar." };
+  } else {
+    p.p = Math.max(0, p.p - OCA_CALAVERA); p.sk = 0; s.r = { ok: false };
+    s.sp = { t: "calavera", m: "💀 ¡Calavera! Retrocede " + OCA_CALAVERA + " casillas y pasa el turno." };
+  }
+}
 
 // Acciones: start, roll, buy, ready, reveal, fifty, skip, ans, judge, timeout, next, go, rematch
 // Devuelve el estado actualizado para quien actúa (ahorra una consulta extra)
@@ -114,18 +157,26 @@ function act(c, me, a, x) {
   const L = LockService.getScriptLock(); L.waitLock(5000);
   try {
     const s = load(c); if (!s) return null;
-    const p = s.t[s.cur], mine = me == s.cur, k = s.card;
+    const p = s.t[s.cur], mine = me == s.cur, k = s.card, oca = s.mode == "oca";
     if (a == "start" && s.ph == "lobby") {
       s.t = s.t.filter(t => t.j); if (s.t.length < 1) return getState(c, me, -1);   // vale con un solo equipo (modo prueba)
       s.n = s.t.length; s.ph = "roll"; s.m = "¡Empieza el juego!";
     } else if (mine && a == "roll" && s.ph == "roll") {
       s.d = 1 + Math.floor(Math.random() * 6);
-      p.p = (p.p + s.d) % SIZE;
-      const cat = cellCat(p.p), g = p.p % 4 == 2 && !p.w[WEDGE.indexOf(cat)];   // casilla de gajo pendiente → nivel 3
-      const r = Math.random(), l = g ? 3 : (r < .2 ? 1 : r < .7 ? 2 : 3);       // casillas normales: 20 % / 50 % / 30 %
-      s.m = p.n + " saca un " + s.d;
-      pick(s, cat, l, g);
-    } else if (mine && a == "buy" && s.ph == "roll" && p.pt[x] >= 100 && !p.w[x]) {
+      s.m = p.n + " saca un " + s.d; s.sp = null; s.mv = null; s.mvt = s.cur;
+      if (oca) {
+        p.p = Math.min(p.p + s.d, s.goal);
+        s.mv = [p.p];                                                    // recorrido de la ficha: primero la casilla donde cae…
+        if (p.p >= s.goal) pickOca(s, true);
+        else { const sp = ocaSpecial(p.p, s.goal); if (sp) ocaApply(s, p, sp); else pickOca(s, false); }
+        s.mv.push(p.p);                                                  // …y después donde acaba (oca, calavera)
+      } else {
+        p.p = (p.p + s.d) % SIZE;
+        const cat = cellCat(p.p), g = p.p % 4 == 2 && !p.w[WEDGE.indexOf(cat)];   // casilla de gajo pendiente → nivel 3
+        const r = Math.random(), l = g ? 3 : (r < .2 ? 1 : r < .7 ? 2 : 3);       // casillas normales: 20 % / 50 % / 30 %
+        pick(s, cat, l, g);
+      }
+    } else if (!oca && mine && a == "buy" && s.ph == "roll" && p.pt[x] >= 100 && !p.w[x]) {
       p.pt[x] -= 100; s.m = p.n + " compra una pregunta de gajo"; s.d = 0;
       pick(s, WEDGE[x], 3, true);
     } else if ((mine || me == -1) && a == "ready" && s.ph == "ann") {
@@ -142,17 +193,18 @@ function act(c, me, a, x) {
       pick(s, k.c, k.l, !!k.w);                                          // la pantalla central cambia la pregunta (por repetida, mala…)
     } else if (me == -1 && a == "rematch" && s.ph == "end") {
       s.t.forEach(t => { t.p = 0; t.w = [0, 0, 0, 0, 0, 0]; t.pt = [0, 0, 0, 0, 0, 0]; t.cm = 1; t.sk = 0; });
-      s.cur = (s.cur + 1) % s.n; s.ph = "roll"; s.m = "¡Revancha! Mismas preguntas sin repetir."; s.card = null; s.r = null; s.d = 0; s.win = null; s.rk = null;
+      s.cur = (s.cur + 1) % s.n; s.ph = "roll"; s.m = "¡Revancha! Mismas preguntas sin repetir."; s.card = null; s.r = null; s.d = 0; s.win = null; s.rk = null; s.sp = null; s.mv = null;
       if (s.u.length > 150) s.u = s.u.slice(-150);
     } else if (a == "timeout" && s.ph == "card" && isQ(k.c) && Date.now() >= k.dl - 400) {
       s.r = { ok: false }; p.sk = 0;
-      s.m = "⏰ ¡Tiempo! " + p.n + " no responde a tiempo. Pasa el turno.";
+      const b = oca ? ocaFail(s, p, k) : 0;
+      s.m = "⏰ ¡Tiempo! " + p.n + " no responde a tiempo" + (b ? " y retrocede " + b + (b == 1 ? " casilla" : " casillas") : "") + ". Pasa el turno.";
       s.ph = "res";
     } else if (mine && s.ph == "card" && (isQ(k.c) ? (a == "ans" && !(k.x && k.x.indexOf(x) >= 0)) : a == "judge" && k.rv)) {
       const late = isQ(k.c) && Date.now() > k.dl + 2500;               // respuesta fuera de tiempo
       const ok = !late && (isQ(k.c) ? k.o[x] == 0 : !!x), wi = WEDGE.indexOf(k.c);
       let gain = "¡Bien hecho!";
-      if (ok) {
+      if (ok && !oca) {
         if (k.w) { p.w[wi] = 1; gain = "¡Gajo conseguido!"; }
         else if (wi >= 0) { p.pt[wi] += PTS[k.l]; gain = "+" + PTS[k.l] + " puntos"; }
       }
@@ -161,12 +213,15 @@ function act(c, me, a, x) {
         p.sk = (p.sk || 0) + 1;
         if (p.sk % 3 == 0) { p.cm = (p.cm || 0) + 1; rc = p.sk; }
       } else p.sk = 0;
+      const b = (!ok && oca) ? ocaFail(s, p, k) : 0;
+      const bk = b ? " y retrocede " + b + (b == 1 ? " casilla" : " casillas") : "";
       s.r = { ok: ok, rc: rc };
-      s.m = ok ? "✅ " + p.n + ": " + gain + " Vuelve a tirar." : (late ? "⏰ ¡Tiempo! " + p.n + " no llega a tiempo. Pasa el turno." : "❌ " + p.n + " falla. Pasa el turno.");
+      s.m = ok ? "✅ " + p.n + ": " + gain + (oca && k.w ? " ¡Llega a la meta!" : " Vuelve a tirar.")
+        : (late ? "⏰ ¡Tiempo! " + p.n + " no llega a tiempo" + bk + ". Pasa el turno." : "❌ " + p.n + " falla" + bk + ". Pasa el turno.");
       s.ph = "res";
-      if (ok && k.w && p.w.reduce((q, z) => q + z, 0) >= (s.goal || 6)) finish(s, s.cur);
-    } else if (a == "next" && s.ph == "res") {
-      const ok = s.r.ok; s.card = null; s.r = null; s.d = 0; s.m = "";
+      if (ok && k.w && (oca || p.w.reduce((q, z) => q + z, 0) >= (s.goal || 6))) finish(s, s.cur);
+    } else if (a == "next" && (s.ph == "res" || s.ph == "spc")) {
+      const ok = s.r.ok; s.card = null; s.r = null; s.d = 0; s.m = ""; s.sp = null; s.mv = null;
       if (ok) s.ph = "roll";                                             // acierta: vuelve a tirar
       else {
         s.cur = (s.cur + 1) % s.n;                                       // falla: cambio de turno
@@ -178,4 +233,10 @@ function act(c, me, a, x) {
     save(c, s);
     return getState(c, me, -1);
   } finally { L.releaseLock(); }
+}
+
+// Modo Oca: quien falla retrocede casillas (más cuanto más difícil era la pregunta)
+function ocaFail(s, p, k) {
+  const b = k.w ? OCA_FINAL_BACK : OCA_BACK[k.l];
+  p.p = Math.max(0, p.p - b); return b;
 }

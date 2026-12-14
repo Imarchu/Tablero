@@ -93,6 +93,36 @@ main.w .score.cmp{display:flex;flex-direction:column;gap:5px;margin-top:0}
 .side.many5 .res{font-size:clamp(18px,calc(var(--u)*2.4),36px);padding:8px}
 
 main.w #sk{position:fixed;right:10px;top:36px;width:auto;z-index:5;margin:0}
+/* tableros nuevos: circular (clásico) y camino en serpiente (La Oca), con fichas */
+.bd2{position:relative;width:100%;aspect-ratio:1;background:rgba(0,0,0,.28);border-radius:22px;container-type:inline-size;overflow:hidden}
+.trk{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.trk polyline{fill:none;stroke:rgba(255,255,255,.2);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.trk circle{fill:none;stroke:rgba(255,255,255,.14);stroke-width:8}
+.c2{position:absolute;transform:translate(-50%,-50%);border-radius:28%;display:flex;align-items:center;justify-content:center;font-size:22px;font-size:5.1cqw;line-height:1;box-shadow:inset 0 -.5cqw 0 rgba(0,0,0,.2)}
+.bd2.oca .c2{font-size:4.5cqw;border-radius:22%}
+.c2.gj{outline:.5cqw solid #fde047;outline-offset:-.4cqw;box-shadow:0 0 2cqw #fde047}
+.c2 i{position:absolute;top:0;right:.5cqw;font-size:.36em;font-style:normal}
+.c2 .cn{position:absolute;left:.6cqw;top:.1cqw;font-size:1.7cqw;font-weight:800;opacity:.75}
+.c2.sp{box-shadow:0 0 1.6cqw #fde68a,inset 0 -.5cqw 0 rgba(0,0,0,.2)}
+.tk{position:absolute;transform:translate(-50%,-50%);width:6.4cqw;height:6.4cqw;border-radius:50%;background:var(--tc);border:.45cqw solid #fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-size:4cqw;z-index:3;transition:left .24s ease,top .24s ease;box-shadow:0 .5cqw 1.2cqw rgba(0,0,0,.45)}
+.bd2.oca .tk{width:5.2cqw;height:5.2cqw;font-size:3.2cqw}
+.tk.cur{z-index:4;box-shadow:0 0 0 .7cqw #fff,0 0 2.4cqw #fff}
+.tk span{display:block;line-height:1}.tk.hp span{animation:hop .24s}@keyframes hop{40%{transform:translateY(-1.8cqw) scale(1.15)}}
+.bd2 .mid2{position:absolute;left:50%;top:50%;width:58%;height:58%;transform:translate(-50%,-50%);border-radius:50%;grid-area:auto;padding:0}
+.bd2 .mid2 .t1{font-size:2.2cqw}.bd2 .mid2 .t2{font-size:4.2cqw;font-weight:900}.bd2 .mid2 .dice{font-size:13cqw;line-height:1.05}
+.bd2 .mid2.strip{top:calc(.1/var(--H)*100%);left:50%;width:96%;height:calc(1.4/var(--H)*100%);transform:translateX(-50%);border-radius:2.4cqw;flex-direction:row;gap:3cqw}
+.bd2 .mid2.strip .t1{font-size:2cqw}.bd2 .mid2.strip .t2{font-size:3.6cqw}.bd2 .mid2.strip .dice{font-size:8cqw}
+.top3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:0}
+.t3{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border:3px solid;border-radius:14px;padding:4px 8px;font-size:clamp(12px,calc(var(--u)*1.45),22px);font-weight:800;min-width:0}
+.t3.on{box-shadow:0 0 0 2px #fff,0 0 14px #fff;background:rgba(255,255,255,.26)}
+.t3 .md{font-size:1.5em;line-height:1}.t3 .tn3,.lr .tn3{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tkb{display:inline-flex;align-items:center;justify-content:center;width:1.7em;height:1.7em;border-radius:50%;background:var(--tc);border:2px solid #fff;font-size:1em;flex:none;line-height:1}
+.lr{border-left:6px solid;background:rgba(255,255,255,.1);border-radius:12px;padding:6px 10px;margin:6px 0}.lr.me{background:rgba(255,255,255,.22);box-shadow:0 0 0 2px #fff}
+.lr1{display:flex;align-items:center;gap:8px}.lrs{font-weight:900}.lr2{font-size:13px;opacity:.9}.lr .wg{margin-top:4px;justify-content:flex-start}.lr .wd{width:34px;font-size:15px}
+.bar{height:10px;border-radius:6px;background:rgba(255,255,255,.15);margin:6px 0 2px;overflow:hidden}.bar i{display:block;height:100%;border-radius:6px}
+.tkg{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px 0}
+.tkc{font-size:26px;padding:6px 0;border-radius:12px;border:3px solid transparent;background:rgba(255,255,255,.18);cursor:pointer}.tkc.sel{border-color:#fde047;background:rgba(253,224,71,.35)}.tkc:disabled{opacity:.22;cursor:not-allowed}
+label.lb{font-size:13px;opacity:.85;display:block;margin-top:8px}
 </style></head><body><main></main>
 <script>
 const rpc=(f,...a)=>new Promise((ok,ko)=>google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[f](...a));
@@ -108,7 +138,7 @@ const cellCat=i=>i%4==2?WEDGE[(i-2)/4]:NG[i-Math.floor((i+1)/4)];
 const COL=["#f43f5e","#38bdf8","#4ade80","#facc15","#c084fc","#fb923c"],DICE=["⚀","⚁","⚂","⚃","⚄","⚅"];
 const OC=[["#ef4444","#fff"],["#3b82f6","#fff"],["#eab308","#1f2937"],["#22c55e","#fff"]],SH=["▲","◆","●","■"];
 const LV=["","Fácil","Media","Difícil"];
-const RULES=`<ol>
+const RULES_G=`<ol>
 <li><b>Equipos:</b> cada equipo juega con <b>un móvil</b>. La pantalla central (tele u ordenador) enseña el tablero y las preguntas.</li>
 <li><b>Turno:</b> tira el dado y avanza. Antes de cada pregunta, la pantalla anuncia la categoría que ha tocado.</li>
 <li><b>Preguntas de test</b> (geografía, ciencia, arte, cine, música, deportes): se leen en la pantalla central y se responde en el móvil con el color o la forma. Hay <b>tiempo límite</b> (25 a 45 segundos). Acertar da puntos en esa categoría: <b>nivel 1 = 25</b>, <b>nivel 2 = 50</b>, <b>nivel 3 = 75</b>.</li>
@@ -119,25 +149,53 @@ const RULES=`<ol>
 <li>Si aciertas, <b>vuelves a tirar</b>. Si fallas (o se acaba el tiempo), pasa el turno y sale la <b>clasificación</b> en la pantalla central.</li>
 <li><b>Comodín 🃏 50/50:</b> cada equipo empieza con uno. En una pregunta de test, el móvil puede quitar dos opciones incorrectas. Cada <b>3 aciertos seguidos 🔥</b> ganáis otro comodín.</li>
 <li><b>Gana</b> el primer equipo que consigue el número de gajos elegido al crear la partida (3, 4 o 6). Sale el podio y podéis pedir <b>revancha</b>.</li></ol>`;
+const RULES_O=`<ol>
+<li><b>Objetivo:</b> ser el primer equipo en llegar a la <b>meta 🏁</b> al final del camino.</li>
+<li><b>Equipos:</b> cada equipo juega con <b>un móvil</b> y su propia <b>ficha</b>. La pantalla central enseña el camino y las preguntas.</li>
+<li><b>Turno:</b> tira el dado y tu ficha avanza esas casillas, paso a paso. Cada casilla es una categoría, y las preguntas se vuelven más difíciles según te acercas a la meta (niveles 1, 2 y 3).</li>
+<li><b>Si aciertas</b>, te quedas en la casilla y <b>vuelves a tirar</b>. <b>Si fallas</b> (o se acaba el tiempo), <b>retrocedes</b> 2, 3 o 4 casillas según el nivel y pasa el turno.</li>
+<li><b>Casillas especiales:</b> 🪿 <b>Oca</b>: saltas a la siguiente oca y vuelves a tirar. 🎲 <b>Dados</b>: vuelves a tirar. 💀 <b>Calavera</b>: retrocedes 8 casillas y pasa el turno.</li>
+<li><b>La meta:</b> al llegar hay que acertar una <b>pregunta final</b> difícil. Si fallas, retrocedes 3 casillas y lo intentas en otro turno.</li>
+<li><b>Preguntas de test</b> (geografía, ciencia, arte, cine, música, deportes) y <b>Más o menos</b>: se leen en la pantalla central y se responden en el móvil con el color o la forma. Hay <b>tiempo límite</b> (25 a 45 segundos).</li>
+<li><b>Dinámicas</b> (mímica, dibujo, palabras prohibidas, preguntas rápidas y emojis): el juego elige al azar quién actúa y <b>solo esa persona ve la palabra</b> en su móvil. Todas tienen tiempo límite.</li>
+<li><b>Comodín 🃏 50/50:</b> cada equipo empieza con uno y quita dos opciones incorrectas en una pregunta de test. Cada <b>3 aciertos seguidos 🔥</b> ganáis otro.</li>
+<li><b>Gana</b> el primero que llega a la meta. Sale el podio y podéis pedir <b>revancha</b>.</li></ol>`;
+const rules=m=>m=="oca"?RULES_O:RULES_G;
+var shown=[],anim=[],moveLock=false,lbOpen=true,myTok="";
 let R,code,me=-1,S,lastV=-1,tp,off=0,ans=false,autoV=-1,busy=false,prevPh="",prevPhT="",animFor=-1,animForT=-1,toV=-1,gxV=-1;
 const sv=()=>{try{localStorage.setItem("tf2",JSON.stringify({code,me,role:R}))}catch(e){}};
 
-function home(){clearInterval(tp);M.className="";let sd=null;try{sd=JSON.parse(localStorage.getItem("tf2")||"null")}catch(e){}
+const GL={gajos:[[3,"⚡ Corta · 3 gajos (≈ 45 min con 4 equipos)"],[4,"🎯 Normal · 4 gajos (≈ 1 h 10 min)"],[6,"🏆 Larga · 6 gajos (≈ 3 h)"]],
+ oca:[[3,"⚡ Corta · 45 casillas (≈ 35 min con 4 equipos)"],[4,"🎯 Normal · 63 casillas (≈ 50 min)"],[6,"🏆 Larga · 90 casillas (≈ 70 min)"]]};
+async function loadTok(){const box=$("#tkp");if(!box)return;const c=$("#cd").value.trim().toUpperCase();if(c.length!=4){box.innerHTML="";return}
+ let info=null;try{info=await rpc("roomInfo",c)}catch(e){}
+ if(!info){box.innerHTML=`<div class=sub>No encuentro esa sala (o la partida ya ha empezado).</div>`;return}
+ if(info.taken.indexOf(myTok)>=0)myTok="";
+ {const r=$("#rt");if(r)r.innerHTML=rules(info.mode)}
+ box.innerHTML=`<div class=sub>Elige la ficha de tu equipo ${info.mode=="oca"?"· modo La Oca 🪿":"· modo clásico 🧩"}</div><div class=tkg>`+info.tokens.map(t=>`<button type=button class="tkc${t==myTok?" sel":""}" data-t="${t}"${info.taken.indexOf(t)>=0?" disabled":""}>${t}</button>`).join("")+`</div>`;
+ box.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{myTok=b.dataset.t;loadTok()})}
+function home(){clearInterval(tp);M.className="";myTok="";let sd=null;try{sd=JSON.parse(localStorage.getItem("tf2")||"null")}catch(e){}
  M.innerHTML=`<h1>🎲 Gran Tablero Familiar</h1>
- <details class=p open><summary>📖 Cómo se juega</summary>${RULES}</details>
  ${sd?`<button class="btn alt" id=rs>↩ Volver a la partida ${esc(sd.code)} (${sd.role=="host"?"pantalla central":"equipo"})</button>`:""}
- <div class=p><h3>📺 Pantalla central</h3>Tele u ordenador. Elige cuántos equipos (1 sirve para probar).
-  <select id=n>${[1,2,3,4,5,6].map(x=>`<option value=${x}${x==4?" selected":""}>${x} equipo${x>1?"s":""}</option>`).join("")}</select>
-  <select id=gl><option value=3>⚡ Corta · 3 gajos (≈ 45 min con 4 equipos)</option><option value=4 selected>🎯 Normal · 4 gajos (≈ 1 h 10 min)</option><option value=6>🏆 Larga · 6 gajos (≈ 3 h)</option></select>
+ <div class=p><h3>📺 Pantalla central</h3>Tele u ordenador. Elige modo, duración y equipos (1 sirve para probar).
+  <label class=lb>Modo de juego</label><select id=md><option value=gajos>🧩 Clásico · consigue los gajos</option><option value=oca>🪿 La Oca · llega a la meta</option></select>
+  <label class=lb>Duración</label><select id=gl></select>
+  <label class=lb>Equipos</label><select id=n>${[1,2,3,4,5,6].map(x=>`<option value=${x}${x==4?" selected":""}>${x} equipo${x>1?"s":""}</option>`).join("")}</select>
   <button class=btn id=cr>Crear partida</button></div>
  <div class=p><h3>📱 Unirme como equipo</h3>Un móvil por equipo.
-  <input id=cd placeholder="Código de la partida" maxlength=4 style="text-transform:uppercase">
+  <input id=cd placeholder="Código de la partida" maxlength=4 style="text-transform:uppercase" autocomplete=off>
+  <div id=tkp></div>
   <input id=nm placeholder="Nombre del equipo" maxlength=30>
   <textarea id=mb rows=2 placeholder="Participantes, separados por comas: Ana, Luis, Marta"></textarea>
-  <button class=btn id=jn>Unirme</button><div id=er></div></div>`;
+  <button class=btn id=jn>Unirme</button><div id=er></div></div>
+ <details class=p open><summary>📖 Cómo se juega</summary><div id=rt></div></details>`;
+ const fillGl=()=>{const m=$("#md").value;$("#gl").innerHTML=GL[m].map(x=>`<option value=${x[0]}${x[0]==4?" selected":""}>${x[1]}</option>`).join("");$("#rt").innerHTML=rules(m)};
+ $("#md").onchange=fillGl;fillGl();$("#cd").oninput=loadTok;
  on("#rs",()=>{code=sd.code;me=sd.me;R=sd.role;poll()});
- on("#cr",async()=>{code=await rpc("createRoom",+$("#n").value,+$("#gl").value);R="host";me=-1;sv();poll()});
- on("#jn",async()=>{const c=$("#cd").value.trim().toUpperCase(),i=await rpc("joinRoom",c,$("#nm").value.trim(),$("#mb").value);
+ on("#cr",async()=>{code=await rpc("createRoom",+$("#n").value,+$("#gl").value,$("#md").value);R="host";me=-1;sv();poll()});
+ on("#jn",async()=>{const c=$("#cd").value.trim().toUpperCase();if(!myTok){$("#er").textContent="Elige una ficha para tu equipo.";return}
+  const i=await rpc("joinRoom",c,$("#nm").value.trim(),$("#mb").value,myTok);
+  if(i==-2){$("#er").textContent="Esa ficha ya la ha cogido otro equipo. Elige otra.";myTok="";loadTok();return}
   if(i<0){$("#er").textContent="Código incorrecto, partida ya empezada o sin huecos.";return}code=c;me=i;R="team";sv();poll()});
 }
 async function poll(){lastV=-1;clearInterval(tp);await tick(true);tp=setInterval(tick,location.host.indexOf("google")>=0?2000:1000)}
@@ -160,6 +218,7 @@ function tone(f,d,ty,vol,at){try{if(MUTE)return;var a=audio();if(!a)return;var t
 function vib(p){try{if(!MUTE&&navigator.vibrate)navigator.vibrate(p)}catch(e){}}
 var FX={tick:function(){tone(260+Math.random()*320,0.05,"square",0.07);vib(12)},
  land:function(){tone(150,0.18,"triangle",0.25);vib(40)},
+ step:function(){tone(430+Math.random()*70,0.06,"triangle",0.1)},
  good:function(){[523,659,784,1047].forEach(function(f,i){tone(f,0.22,"triangle",0.2,i*0.11)});vib([80,60,80,60,160])},
  bad:function(){tone(220,0.25,"sawtooth",0.14);tone(165,0.45,"sawtooth",0.14,0.22);vib([350,80,350])}};
 document.addEventListener("pointerdown",function(){audio()},{passive:true});
@@ -172,7 +231,7 @@ function confetti(n){try{var cv=document.getElementById("cf");if(!cv){cv=documen
 FX.win=function(){[523,659,784,1047,784,1047,1319].forEach(function(f,i){tone(f,0.3,"triangle",0.22,i*0.14)});vib([100,50,100,50,300])};
 function fxRes(s){
  if(s.ph=="end"&&s.v!=endV){endV=s.v;FX.win();confetti(160);return}
- if(s.ph!="res"||s.v==resV)return;resV=s.v;
+ if((s.ph!="res"&&s.ph!="spc")||s.v==resV)return;resV=s.v;
  if(R=="host"||s.cur==me){var ok=s.r&&s.r.ok;ok?FX.good():FX.bad();if(ok&&s.card&&s.card.w)confetti(90)}}
 function muteBtn(){var b=document.getElementById("mute");if(!b){b=document.createElement("div");b.id="mute";b.style.cssText="position:fixed;top:6px;right:8px;z-index:9;font-size:22px;cursor:pointer;opacity:.7;padding:4px 8px;user-select:none";b.onclick=function(){MUTE=!MUTE;try{localStorage.setItem("tf-mute",MUTE?"1":"0")}catch(e){}muteBtn();if(!MUTE)FX.tick()};document.body.appendChild(b)}b.textContent=MUTE?"🔇":"🔊"}
 muteBtn();
@@ -182,10 +241,10 @@ setInterval(()=>document.querySelectorAll(".cl").forEach(e=>{const r=Math.max(0,
 
 const sum=t=>t.w.reduce((a,b)=>a+b,0),tot=t=>t.pt.reduce((a,b)=>a+b,0);
 const wedges=t=>`<div class=wg>${WEDGE.map((w,j)=>`<span class="wd${t.w[j]?" ok":""}" style="--c:${CAT[w][2]}">${CAT[w][0]}<small>${t.w[j]?"✔":t.pt[j]}</small></span>`).join("")}</div>`;
-const chip=c=>{const k=CAT[c.c];return `<div class=chip style="background:${k[2]};color:${k[3]}">${k[0]} ${k[1]} · ${"★".repeat(c.l)} ${LV[c.l]}${c.w?" · ⭐ GAJO":""}</div>`};
+const chip=c=>{const k=CAT[c.c];return `<div class=chip style="background:${k[2]};color:${k[3]}">${k[0]} ${k[1]} · ${"★".repeat(c.l)} ${LV[c.l]}${c.w?(S.mode=="oca"?" · 🏁 META":" · ⭐ GAJO"):""}</div>`};
 function annH(s){const c=S.card,k=CAT[c.c],t=s.t[s.cur],pv=isP(c.c);
  return `<div class=ann style="background:${k[2]};color:${k[3]}"><div class=sub>Ha tocado…</div><div class=bigemo>${k[0]}</div><div class=huge>${k[1]}</div>
- <div class=sub>${"★".repeat(c.l)} Dificultad ${LV[c.l].toLowerCase()}${c.w?" · ⭐ ¡GAJO EN JUEGO!":""}</div>`+
+ <div class=sub>${"★".repeat(c.l)} Dificultad ${LV[c.l].toLowerCase()}${c.w?(S.mode=="oca"?" · 🏁 ¡PREGUNTA DE META!":" · ⭐ ¡GAJO EN JUEGO!"):""}</div>`+
  (pv?`<div class=perf>🎯 Le toca a <b>${esc(c.pf||"un jugador de "+t.n)}</b><br><small>Solo esa persona verá la palabra en su móvil</small></div>`
    :isF(c.c)?`<div class=perf>⚡ ¡Responde todo el equipo ${esc(t.n)}!</div>`:`<div class=perf>👀 Atentos a la pantalla</div>`)+`</div>`}
 function optsH(c,res){return `<div class=opts>${c.o.map((x,j)=>x==null?`<div class=opt style="background:${OC[j][0]};opacity:.12;text-align:center"><span>${SH[j]}</span> ✖</div>`:`<div class=opt style="background:${OC[j][0]};color:${OC[j][1]};${res?(j==c.rc?"outline:6px solid #fff":"opacity:.3"):""}"><span>${SH[j]}</span> ${esc(x)}</div>`).join("")}</div>${!res&&c.f?`<div class=sub>🃏 ¡Comodín 50/50 usado!</div>`:""}`}
@@ -203,52 +262,92 @@ function resH(s){const c=s.card;let h=`<div class="res ${s.r.ok?"good":"bad"}">$
  else h+=`<div class=sub>${isF(c.c)?"La respuesta era":"La palabra era"}</div><div class=huge>${esc(c.rw)}</div>`;
  return h}
 function stage(s){const c=s.card,t=s.t[s.cur];let h=`<div class=stage>`;
- if(s.ph=="roll")h+=`<div class=sub>Turno de</div><div class=huge style="color:${COL[s.cur]}">${esc(t.n)}</div>${s.m?`<div class=qt>${esc(s.m)}</div>`:""}<div class=sub>🎲 Esperando la tirada…</div>`;
+ if(s.ph=="roll")h+=`<div class=sub>Turno de</div><div class=huge style="color:${COL[s.cur]}">${tokOf(s,s.cur)} ${esc(t.n)}</div>${s.m?`<div class=qt>${esc(s.m)}</div>`:""}<div class=sub>🎲 Esperando la tirada…</div>`;
  else if(s.ph=="ann")h+=annH(s);
  else if(s.ph=="card")h+=chip(c)+cardH(s);
  else if(s.ph=="rank")h+=rankH(s)+`<button class="btn alt" id=gx>Continuar ▶</button>`;
  else if(s.ph=="res")h+=chip(c)+resH(s)+`<button class="btn alt" id=nx>Continuar ▶</button>`;
+ else if(s.ph=="spc")h+=`<div class=sub>${tokOf(s,s.cur)} ${esc(t.n)}</div><div class="res ${s.r&&s.r.ok?"good":"bad"}" style="font-size:clamp(20px,calc(var(--u)*3),48px)">${esc(s.sp?s.sp.m:"")}</div><button class="btn alt" id=nx>Continuar ▶</button>`;
  return h+`</div>`}
-function board(s){const pos=i=>i<7?[0,i]:i<13?[i-6,6]:i<19?[6,18-i]:[24-i,0],t=s.t[s.cur];let h=`<div class=bd>`;
- for(let i=0;i<24;i++){const [r,k]=pos(i),c=cellCat(i),g=i%4==2;
-  h+=`<div class="c${g?" gj":""}" style="grid-area:${r+1}/${k+1};background:${CAT[c][2]}">${CAT[c][0]}${g?"<i>⭐</i>":""}<span class=k>${s.t.map((q,j)=>q.p==i?`<span class=d style="background:${COL[j]}"></span>`:"").join("")}</span></div>`}
- return h+`<div class=mid><div class=t1>Turno de</div><div class=t2 style="color:${COL[s.cur]}">${esc(t.n)}</div><div class=dice>${s.d?DICE[s.d-1]:"🎲"}</div></div></div>`}
-function score(s){
- if(s.t.length>=4)return `<div class="score cmp">`+s.t.map((t,i)=>`<div class="tr${i==s.cur?" on":""}" style="border-color:${COL[i]}"><span class=d style="background:${COL[i]}"></span><span class=tn3>${esc(t.n)}</span><span class=wgc>${WEDGE.map((w,j)=>`<span class="${t.w[j]?"ok":""}" style="--c:${CAT[w][2]}">${CAT[w][0]}${!t.w[j]&&t.pt[j]>0?`<sup>${t.pt[j]}</sup>`:""}</span>`).join("")}</span><span class=g6s>${sum(t)}/${s.goal||6}</span><span class=ex>${tot(t)} pts · 🃏${t.cm||0}${t.sk>0?` 🔥${t.sk}`:""}</span></div>`).join("")+`</div>`;
- return `<div class=score>`+s.t.map((t,i)=>`<div class="tm${i==s.cur?" on":""}" style="border-color:${COL[i]}"><div class=tn2><span class=d style="background:${COL[i]}"></span> ${esc(t.n)}</div><div class=g6>${sum(t)}/${s.goal||6}</div>${wedges(t)}<div class=pts>${tot(t)} pts · 🃏${t.cm||0}${t.sk>0?` · 🔥${t.sk}`:""}</div></div>`).join("")+`</div>`}
-function podium(s){const r=s.rk,m=["🥇","🥈","🥉"],ht=s.t.length>=4?[120,90,60]:[170,120,80],sc=t=>sum(t)+" gajos · "+tot(t)+" pts";
+const OCA_CATS=["geo","cin","mim","cie","mus","pro","art","dep","mas","dib","emo","rap"],ocaCat=i=>OCA_CATS[(Math.max(1,i)-1)%OCA_CATS.length],
+ ocaSp=(i,len)=>i>0&&i<len?(i%9==0?"oca":i==len-6?"calavera":i%13==0?"dados":null):null,SPI={oca:"🪿",dados:"🎲",calavera:"💀"};
+const isO=s=>s&&s.mode=="oca",tokOf=(s,i)=>(s.t[i]&&s.t[i].k)||"●";
+/* geometría: devuelve [x%,y%] del centro de la casilla i */
+function geo(s){
+ if(isO(s)){const len=s.goal,rows=Math.ceil((len+1)/10),H=rows+1.7;
+  return {oca:1,len,rows,H,ar:10/H,xy:i=>{const r=Math.floor(i/10),k=i%10,col=r%2?9-k:k;return [(col+.5)*10,(1.7+(rows-1-r)+.5)/H*100]},cw:8.6,ch:8.6*10/H}}
+ return {oca:0,len:24,ar:1,xy:i=>{const a=(-90+i*15)*Math.PI/180;return [50+39.5*Math.cos(a),50+39.5*Math.sin(a)]},cw:10.3,ch:10.3}}
+function tkPos(s){ // posiciones de las fichas (con pequeño desplazamiento si comparten casilla)
+ const g=geo(s),grp={};s.t.forEach((t,i)=>{(grp[shown[i]]=grp[shown[i]]||[]).push(i)});const o=[];
+ s.t.forEach((t,i)=>{const L=grp[shown[i]],k=L.indexOf(i),n=L.length,[x,y]=g.xy(shown[i]);
+  const an=n==2?(k?Math.PI:0):2*Math.PI*k/n-Math.PI/2,r=n>1?(g.oca?2.1:2.4)*(n>=4?1.5:1):0;o[i]=[x+r*Math.cos(an),y+r*Math.sin(an)*g.ar]});return o}
+function tokensH(s){const p=tkPos(s);return s.t.map((t,i)=>`<div class="tk${i==s.cur?" cur":""}" data-i=${i} style="--tc:${COL[i]};left:${p[i][0]}%;top:${p[i][1]}%"><span>${tokOf(s,i)}</span></div>`).join("")}
+function board(s,mid){const g=geo(s),t=s.t[s.cur],dc=`<div class=t1>Turno de</div><div class=t2 style="color:${COL[s.cur]}">${esc(t.n)}</div><div class=dice>${s.d?DICE[s.d-1]:"🎲"}</div>`;
+ let h=`<div class="bd2${g.oca?" oca":""}" style="aspect-ratio:${g.ar};--H:${g.H||1};width:min(100%,calc((100vh - 24px)*${g.ar}));margin:0 auto">`;
+ if(!g.oca){h+=`<svg class=trk viewBox="0 0 100 100"><circle cx=50 cy=50 r=39.5 /></svg>`;
+  for(let i=0;i<24;i++){const [x,y]=g.xy(i),c=cellCat(i),gj=i%4==2,sz=gj?g.cw+1.6:g.cw;
+   h+=`<div class="c2${gj?" gj":""}" style="left:${x}%;top:${y}%;width:${sz}%;height:${sz}%;background:${CAT[c][2]}">${CAT[c][0]}${gj?"<i>⭐</i>":""}</div>`}
+  h+=`<div class="mid mid2">${dc}</div>`}
+ else{let pts=[];for(let i=0;i<=g.len;i++){const [x,y]=g.xy(i);pts.push(x.toFixed(1)+","+(y/100*g.H*10).toFixed(1))}
+  h+=`<svg class=trk viewBox="0 0 100 ${g.H*10}" preserveAspectRatio=none><polyline points="${pts.join(" ")}" /></svg>`;
+  for(let i=0;i<=g.len;i++){const [x,y]=g.xy(i),sp=i==0?"start":i==g.len?"meta":ocaSp(i,g.len);let bg,em;
+   if(i==0){bg="#334155";em="🚩"}else if(i==g.len){bg="#f59e0b";em="🏁"}else{const c=ocaCat(i);bg=CAT[c][2];em=sp?SPI[sp]:CAT[c][0]}
+   h+=`<div class="c2${sp?" sp":""}" style="left:${x}%;top:${y}%;width:${g.cw}%;height:${g.ch}%;background:${bg};${sp&&sp!="start"&&sp!="meta"?"outline:.45cqw solid #fff;outline-offset:-.3cqw":""}"><span class=cn>${i}</span>${em}</div>`}
+  h+=`<div class="mid mid2 strip">${dc}</div>`}
+ return h+`<div class=tks>${tokensH(s)}</div></div>`}
+/* movimiento paso a paso */
+var plan=[],planned=[];
+function syncShown(s){if(shown.length!=s.t.length||s.ph=="lobby"){shown=s.t.map(t=>t.p||0);plan=s.t.map(()=>[]);planned=s.t.map(t=>t.p||0);return}
+ s.t.forEach((t,i)=>{if(planned[i]!==t.p){planned[i]=t.p;plan[i]=(isO(s)&&s.mvt==i&&s.mv&&s.mv.length&&s.mv[s.mv.length-1]===t.p)?s.mv.slice():[t.p]}})}
+function nextCell(s,a,b){const L=geo(s).len;
+ if(isO(s))return Math.abs(b-a)<=10?a+Math.sign(b-a):b;
+ const f=(b-a+24)%24;return f>=1&&f<=12?(a+1)%24:b}
+function moveTick(){if(moveLock||!S||R!="host"||!S.t)return;let mv=false,mset={};
+ S.t.forEach((t,i)=>{const q=plan[i];if(!q||!q.length)return;if(shown[i]===q[0]){q.shift();return}
+  shown[i]=nextCell(S,shown[i],q[0]);mv=true;mset[i]=1;if(shown[i]===q[0])q.shift()});
+ if(!mv)return;const p=tkPos(S);document.querySelectorAll(".tk").forEach(e=>{const i=+e.dataset.i;if(!p[i])return;e.style.left=p[i][0]+"%";e.style.top=p[i][1]+"%";if(mset[i]){e.classList.remove("hp");void e.offsetWidth;e.classList.add("hp")}});FX.step()}
+setInterval(moveTick,270);
+const rankOrder=s=>s.t.map((t,i)=>i).sort((a,b)=>{const A=s.t[a],B=s.t[b];return isO(s)?(B.p-A.p)||(a-b):((sum(B)*1000+tot(B))-(sum(A)*1000+tot(A)))||(a-b)});
+function score(s){const o=rankOrder(s).slice(0,3),m=["🥇","🥈","🥉"];
+ return `<div class=top3 style="grid-template-columns:repeat(${o.length},minmax(0,1fr))">`+o.map((i,j)=>`<div class="t3${i==s.cur?" on":""}" style="border-color:${COL[i]}"><span class=md>${m[j]}</span><span class=tkb style="--tc:${COL[i]}">${tokOf(s,i)}</span><span class=tn3>${esc(s.t[i].n)}</span></div>`).join("")+`</div>`}
+function lboard(s){const o=rankOrder(s),m=["🥇","🥈","🥉"];
+ return `<details class=p id=lbd${lbOpen?" open":""}><summary>📊 Clasificación</summary>`+o.map((i,j)=>{const t=s.t[i];
+  const prog=isO(s)?`<div class=bar><i style="width:${Math.round(t.p/s.goal*100)}%;background:${COL[i]}"></i></div><div class=lr2>Casilla ${t.p} de ${s.goal} · 🃏${t.cm||0}${t.sk>0?` · 🔥${t.sk}`:""}</div>`
+   :`${wedges(t)}<div class=lr2>${tot(t)} pts · 🃏${t.cm||0}${t.sk>0?` · 🔥${t.sk}`:""}</div>`;
+  return `<div class="lr${i==me?" me":""}" style="border-color:${COL[i]}"><div class=lr1><span>${m[j]||(j+1)+"."}</span><span class=tkb style="--tc:${COL[i]}">${tokOf(s,i)}</span><span class=tn3>${esc(t.n)}</span>${isO(s)?"":`<span class=lrs>${sum(t)}/${s.goal}</span>`}</div>${prog}</div>`}).join("")+`</details>`}
+function podium(s){const r=s.rk,m=["🥇","🥈","🥉"],ht=s.t.length>=4?[120,90,60]:[170,120,80],sc=t=>isO(s)?"casilla "+t.p+"/"+s.goal:sum(t)+" gajos · "+tot(t)+" pts";
  const col=i=>{const t=s.t[r[i]];return t?`<div style="flex:1;text-align:center;font-size:clamp(16px,calc(var(--u)*2.4),32px)"><div style="font-size:2em">${m[i]}</div><b>${esc(t.n)}</b><br><small>${sc(t)}</small><div style="height:${ht[i]}px;background:${COL[r[i]]};border-radius:12px 12px 0 0;margin-top:6px"></div></div>`:""};
  return `<div class=stage><div class=huge>🏆 ¡Gana ${esc(s.win)}!</div><div style="display:flex;align-items:flex-end;gap:8px">${col(1)}${col(0)}${col(2)}</div>`+
   r.slice(3).map((i,j)=>`<div class=sub>${j+4}.º ${esc(s.t[i].n)} · ${sc(s.t[i])}</div>`).join("")+`</div>`}
 
-function rankH(s){const v=t=>sum(t)*100+tot(t),mx=Math.max(1,...s.t.map(v));
- return `<div class=huge>📊 Clasificación</div>`+s.rk.map((i,j)=>{const t=s.t[i];return `<div class=rw><span class=rp>${["🥇","🥈","🥉"][j]||(j+1)+"."}</span><div class=rt><div class=rb style="width:${Math.max(40,Math.round(v(t)/mx*100))}%;background:${COL[i]}">${esc(t.n)}</div></div><span class=rs>${sum(t)}/${s.goal||6} · ${tot(t)} pts</span></div>`}).join("")+`<div class=sub>Ahora juega <b style="color:${COL[s.cur]}">${esc(s.t[s.cur].n)}</b></div>`}
-function host(){const s=S;M.className=s.ph=="lobby"?"":"w";
+function rankH(s){const v=t=>isO(s)?t.p:sum(t)*100+tot(t),mx=Math.max(1,...s.t.map(v));
+ return `<div class=huge>📊 Clasificación</div>`+s.rk.map((i,j)=>{const t=s.t[i];return `<div class=rw><span class=rp>${["🥇","🥈","🥉"][j]||(j+1)+"."}</span><div class=rt><div class=rb style="width:${Math.max(40,Math.round(v(t)/mx*100))}%;background:${COL[i]}">${tokOf(s,i)} ${esc(t.n)}</div></div><span class=rs>${isO(s)?"casilla "+t.p+"/"+s.goal:sum(t)+"/"+(s.goal||6)+" · "+tot(t)+" pts"}</span></div>`}).join("")+`<div class=sub>Ahora juega <b style="color:${COL[s.cur]}">${esc(s.t[s.cur].n)}</b></div>`}
+function host(){const s=S;M.className=s.ph=="lobby"?"":"w";syncShown(s);
  if(s.ph=="lobby"){const j=s.t.filter(t=>t.j).length;
   M.innerHTML=`<h2>Entrad desde cada móvil en esta misma dirección y escribid el código:</h2><div class=big>${code}</div>
-  <div class=p>${s.t.map((t,i)=>`<div><span class=d style="background:${COL[i]}"></span> ${t.j?`<b>${esc(t.n)}</b> · ${esc(t.mb.join(", ")||"sin participantes")}`:"<i>esperando equipo…</i>"}</div>`).join("")}</div>
+  <div class=p>${s.t.map((t,i)=>`<div><span class=tkb style="--tc:${COL[i]}">${t.j?tokOf(s,i):""}</span> ${t.j?`<b>${esc(t.n)}</b> · ${esc(t.mb.join(", ")||"sin participantes")}`:"<i>esperando equipo…</i>"}</div>`).join("")}</div>
   <button class=btn id=st ${j<1?"disabled":""}>Empezar con ${j} equipo${j==1?"":"s"}</button>
-  <details class=p><summary>📖 Cómo se juega</summary>${RULES}</details>`;on("#st",()=>go("start"));return}
+  <div class=sub>Modo: <b>${s.mode=="oca"?"🪿 La Oca · "+s.goal+" casillas":"🧩 Clásico · "+s.goal+" gajos"}</b></div><details class=p><summary>📖 Cómo se juega</summary>${rules(s.mode)}</details>`;on("#st",()=>go("start"));return}
  if(s.ph=="end"){M.innerHTML=podium(s)+`<button class=btn id=rm>🔁 Revancha (mismos equipos, preguntas nuevas)</button><button class="btn alt" onclick="home()">Nueva partida</button>`;on("#rm",()=>go("rematch"));return}
- if(s.ph=="ann"&&prevPh=="roll"&&s.d&&animFor!=s.v){animFor=s.v;prevPh="ann";   // el dado gira antes del anuncio
+ if((s.ph=="ann"||s.ph=="spc")&&prevPh=="roll"&&s.d&&animFor!=s.v){animFor=s.v;prevPh=s.ph;moveLock=true;setTimeout(()=>{moveLock=false},4500);   // el dado gira antes del anuncio
   const s2=Object.assign({},s,{ph:"roll",d:0,m:"🎲 ¡Tirando el dado!"});
   M.innerHTML=`<div class=g><div>${board(s2)}</div><div class="side${s.t.length>=4?" many":""}${s.t.length>=5?" many5":""}">${stage(s2)}${score(s)}</div></div>`;
-  const el=document.querySelector(".mid .dice");if(el)spin(el,s.d,()=>{if(R=="host"&&S&&S.ph=="ann")host()},14);else host();return}
- M.innerHTML=`<div class=g><div>${board(s)}</div><div class="side${s.t.length>=4?" many":""}${s.t.length>=5?" many5":""}">${stage(s)}${s.ph=="ann"?`<button class="btn alt" id=rd>▶ Mostrar la pregunta</button>`:""}${s.ph=="ann"||s.ph=="card"?`<button class="btn alt" id=sk style="font-size:13px;padding:6px 10px;opacity:.7">↻ Cambiar pregunta</button>`:""}${s.ph=="rank"?"":score(s)}</div></div>`;
+  const el=document.querySelector(".mid .dice");if(el)spin(el,s.d,()=>{moveLock=false;if(R=="host"&&S&&(S.ph=="ann"||S.ph=="spc"))host()},14);else{moveLock=false;host();}return}
+ M.innerHTML=`<div class=g><div>${board(s)}</div><div class="side${s.t.length>=4?" many":""}${s.t.length>=5?" many5":""}">${stage(s)}${s.ph=="ann"?`<button class="btn alt" id=rd>▶ Mostrar la pregunta</button>`:""}${s.ph=="ann"||s.ph=="card"?`<button class="btn alt" id=sk style="font-size:13px;padding:6px 10px;opacity:.7">↻ Cambiar pregunta</button>`:""}${score(s)}</div></div>`;
  on("#nx",()=>go("next"));on("#rd",()=>go("ready"));on("#gx",()=>go("go"));on("#sk",()=>go("skip"));prevPh=s.ph;
  if(s.ph=="rank"&&gxV!=s.v){gxV=s.v;const v=s.v;setTimeout(()=>{if(S&&S.v==v&&S.ph=="rank")go("go")},7000)}
- if(s.ph=="res"&&autoV!=s.v){autoV=s.v;const v=s.v;setTimeout(()=>{if(S&&S.v==v&&S.ph=="res")go("next")},9000)}}
+ if((s.ph=="res"||s.ph=="spc")&&autoV!=s.v){autoV=s.v;const v=s.v,w=s.ph=="spc"?7000:9000;setTimeout(()=>{if(S&&S.v==v&&(S.ph=="res"||S.ph=="spc"))go("next")},w)}}
 
 function team(){const s=S,t=s.t[me],my=s.cur==me,c=s.card;M.className="";
- if(my&&s.ph=="ann"&&prevPhT=="roll"&&s.d&&animForT!=s.v){animForT=s.v;prevPhT="ann";
+ if(my&&(s.ph=="ann"||s.ph=="spc")&&prevPhT=="roll"&&s.d&&animForT!=s.v){animForT=s.v;prevPhT=s.ph;
   M.innerHTML=`<div class=p style="text-align:center"><div class=dice id=dd style="font-size:100px">🎲</div><div class=sub>¡Tirando el dado!</div></div>`;
-  spin($("#dd"),s.d,()=>{if(S&&S.ph=="ann"&&R=="team")team()},9);return}
- let h=`<div class=hd><span class=d style="background:${COL[me]}"></span><b>${esc(t.n)}</b> <span>${sum(t)}/${s.goal||6}</span> <span title="comodines">🃏${t.cm||0}</span>${t.sk>0?` <span title="racha">🔥${t.sk}</span>`:""}</div>${wedges(t)}<div class=p>`;
+  spin($("#dd"),s.d,()=>{if(S&&(S.ph=="ann"||S.ph=="spc")&&R=="team")team()},9);return}
+ let h=`<div class=hd><span class=tkb style="--tc:${COL[me]}">${tokOf(s,me)}</span><b>${esc(t.n)}</b> <span>${isO(s)?"🏁 "+t.p+"/"+s.goal:sum(t)+"/"+(s.goal||6)}</span> <span title="comodines">🃏${t.cm||0}</span>${t.sk>0?` <span title="racha">🔥${t.sk}</span>`:""}</div>${isO(s)?"":wedges(t)}<div class=p>`;
  if(s.ph=="lobby")h+=`Esperando a que empiece la partida…<br><small>${esc(t.mb.join(", "))}</small>`;
  else if(s.ph=="end")h+=`🏆 Gana ${esc(s.win)}<br>Vosotros: ${s.rk.indexOf(me)+1}.º puesto`;
  else if(s.ph=="rank")h+="📊 Clasificación en la pantalla central<br><b>Vais "+(s.rk.indexOf(me)+1)+".º</b><br>"+(my?"¡Ahora os toca a vosotros!<button class=btn id=gx>Continuar ▶</button>":"Ahora juega <b>"+esc(s.t[s.cur].n)+"</b>");
  else if(!my)h+=`Turno de <b>${esc(s.t[s.cur].n)}</b><br>${esc(s.m)}<br>${s.ph=="card"?"👀 Mirad la pantalla central":""}`;
- else if(s.ph=="roll")h+=`${esc(s.m)}<button class=btn id=ro>🎲 Tirar el dado</button>`+WEDGE.map((w,j)=>!t.w[j]&&t.pt[j]>=100?`<button class="btn buy" data-b=${j}>🛒 Comprar gajo ${CAT[w][0]} (100 pts)</button>`:"").join("");
+ else if(s.ph=="roll")h+=`${esc(s.m)}<button class=btn id=ro>🎲 Tirar el dado</button>`+(isO(s)?[]:WEDGE).map((w,j)=>!t.w[j]&&t.pt[j]>=100?`<button class="btn buy" data-b=${j}>🛒 Comprar gajo ${CAT[w][0]} (100 pts)</button>`:"").join("");
  else if(s.ph=="ann"){const k=CAT[c.c],pv=isP(c.c);
   h+=`<div class=ann style="background:${k[2]};color:${k[3]}"><div class=bigemo style="font-size:70px">${k[0]}</div><div class=qt>${k[1]}</div><div>${"★".repeat(c.l)} ${LV[c.l]}${c.w?" · ⭐ GAJO":""}</div>${pv?`<div class=perf>🎯 Le toca a <b>${esc(c.pf||"alguien del equipo")}</b></div>`:""}</div><button class=btn id=rd>¡Listos!</button>`}
  else if(s.ph=="card"){
@@ -258,8 +357,10 @@ function team(){const s=S,t=s.t[me],my=s.cur==me,c=s.card;M.className="";
    if(isF(c.c))h+=`<div class=qt>${esc(c.q)}</div>`+(ans?`Respuesta: <div class=word>${esc(S.pv.a)}</div>`:`<button class="btn alt" id=sa>Mostrar respuesta</button>`);
    else{h+=`<div class=sub>Solo tú lo ves:</div><div class=word>${esc(S.pv.w)}</div>`;if(c.c=="pro")h+=`<div>🚫 No digas: <b>${esc(S.pv.f)}</b></div>`}
    h+=`<button class=btn data-j=1>✅ ¡Lo hemos conseguido!</button><button class="btn alt" data-j=0>❌ No</button>`}}
+ else if(s.ph=="spc")h+=`<div class="res ${s.r&&s.r.ok?"good":"bad"}">${esc(s.sp?s.sp.m:"")}</div><button class=btn id=nx>Continuar ▶</button>`;
  else if(s.ph=="res")h+=`<div class="res ${s.r.ok?"good":"bad"}">${esc(s.m)}</div>${streakH(s)}${isQ(c.c)?"":`<p>${isF(c.c)?"Respuesta":"Palabra"}: <b>${esc(c.rw)}</b></p>`}<button class=btn id=nx>Continuar ▶</button>`;
- M.innerHTML=h+`</div>`;
+ M.innerHTML=h+`</div>`+(s.ph=="lobby"||s.ph=="end"?"":lboard(s));
+ {const d=$("#lbd");if(d)d.ontoggle=()=>{lbOpen=d.open}}
  on("#ro",()=>go("roll"));on("#rd",()=>go("ready"));on("#rv",()=>go("reveal"));on("#nx",()=>go("next"));on("#ff",()=>go("fifty"));on("#gx",()=>go("go"));on("#sa",()=>{ans=true;team()});
  document.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>go("buy",+b.dataset.b));
  document.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>go("ans",+b.dataset.x));

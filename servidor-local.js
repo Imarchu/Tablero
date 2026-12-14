@@ -16,7 +16,7 @@ global.HtmlService = {};
 
 const banks = fs.readdirSync(__dirname).filter(f => /^Banco.*\.gs$/.test(f)).sort();
 const src = banks.concat(['Code.gs']).map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n')
-  + '\n;globalThis.API = { createRoom, joinRoom, getState, act };';
+  + '\n;globalThis.API = { createRoom, joinRoom, getState, act, roomInfo };';
 (0, eval)(src);
 const API = globalThis.API;
 API.appUrl = () => '';
