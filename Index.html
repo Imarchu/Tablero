@@ -122,6 +122,7 @@ main.w #sk{position:fixed;right:10px;top:36px;width:auto;z-index:5;margin:0}
 .bar{height:10px;border-radius:6px;background:rgba(255,255,255,.15);margin:6px 0 2px;overflow:hidden}.bar i{display:block;height:100%;border-radius:6px}
 .tkg{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px 0}
 .tkc{font-size:26px;padding:6px 0;border-radius:12px;border:3px solid transparent;background:rgba(255,255,255,.18);cursor:pointer}.tkc.sel{border-color:#fde047;background:rgba(253,224,71,.35)}.tkc:disabled{opacity:.22;cursor:not-allowed}
+.rl h4{margin:14px 0 4px;font-size:1.05em}.rl p{margin:4px 0}.rl ul{margin:4px 0 4px 20px;padding:0}.rl li{margin:4px 0}
 label.lb{font-size:13px;opacity:.85;display:block;margin-top:8px}
 </style></head><body><main></main>
 <script>
@@ -138,29 +139,42 @@ const cellCat=i=>i%4==2?WEDGE[(i-2)/4]:NG[i-Math.floor((i+1)/4)];
 const COL=["#f43f5e","#38bdf8","#4ade80","#facc15","#c084fc","#fb923c"],DICE=["⚀","⚁","⚂","⚃","⚄","⚅"];
 const OC=[["#ef4444","#fff"],["#3b82f6","#fff"],["#eab308","#1f2937"],["#22c55e","#fff"]],SH=["▲","◆","●","■"];
 const LV=["","Fácil","Media","Difícil"];
-const RULES_G=`<ol>
-<li><b>Equipos:</b> cada equipo juega con <b>un móvil</b>. La pantalla central (tele u ordenador) enseña el tablero y las preguntas.</li>
-<li><b>Turno:</b> tira el dado y avanza. Antes de cada pregunta, la pantalla anuncia la categoría que ha tocado.</li>
-<li><b>Preguntas de test</b> (geografía, ciencia, arte, cine, música, deportes): se leen en la pantalla central y se responde en el móvil con el color o la forma. Hay <b>tiempo límite</b> (25 a 45 segundos). Acertar da puntos en esa categoría: <b>nivel 1 = 25</b>, <b>nivel 2 = 50</b>, <b>nivel 3 = 75</b>.</li>
-<li><b>Dinámicas:</b> en mímica, dibujo y palabras prohibidas el juego elige al azar quién del equipo actúa. <b>Solo esa persona ve la palabra</b> en el móvil y los demás adivinan. Las palabras prohibidas aparecen en la pantalla central. En preguntas rápidas y <b>adivina con emojis</b> responde todo el equipo y la solución sale en el móvil. Todas tienen tiempo límite.</li>
-<li><b>Más o menos:</b> dos opciones en la pantalla central (¿qué es más grande, más antiguo, más alto…?) y se responde en el móvil.</li>
-<li><b>Casillas con borde dorado:</b> pregunta difícil (nivel 3). Si aciertas, te llevas el <b>gajo</b> directamente.</li>
-<li><b>🛡️ Defender un gajo:</b> si caes otra vez en la casilla dorada de un gajo que <b>ya tienes</b>, te toca una pregunta de nivel 2. Si la <b>fallas</b> (o se acaba el tiempo), <b>pierdes ese gajo</b> y los puntos de esa categoría. Si aciertas, lo conservas.</li>
-<li><b>Tienda:</b> con <b>100 puntos</b> en una categoría puedes comprar una pregunta de gajo sin caer en la casilla (los 100 puntos se gastan).</li>
-<li>Si aciertas, <b>vuelves a tirar</b>. Si fallas (o se acaba el tiempo), pasa el turno y sale la <b>clasificación</b> en la pantalla central.</li>
-<li><b>Comodín 🃏 50/50:</b> cada equipo empieza con uno. En una pregunta de test, el móvil puede quitar dos opciones incorrectas. Cada <b>3 aciertos seguidos 🔥</b> ganáis otro comodín.</li>
-<li><b>Gana</b> el primer equipo que consigue el número de gajos elegido al crear la partida (3, 4 o 6). Sale el podio y podéis pedir <b>revancha</b>.</li></ol>`;
-const RULES_O=`<ol>
-<li><b>Objetivo:</b> ser el primer equipo en llegar a la <b>meta 🏁</b> al final del camino.</li>
-<li><b>Equipos:</b> cada equipo juega con <b>un móvil</b> y su propia <b>ficha</b>. La pantalla central enseña el camino y las preguntas.</li>
-<li><b>Turno:</b> tira el dado y tu ficha avanza esas casillas, paso a paso. Cada casilla es una categoría, y las preguntas se vuelven más difíciles según te acercas a la meta (niveles 1, 2 y 3).</li>
-<li><b>Si aciertas</b>, te quedas en la casilla y <b>vuelves a tirar</b>. <b>Si fallas</b> (o se acaba el tiempo), <b>retrocedes</b> 2, 3 o 4 casillas según el nivel y pasa el turno.</li>
-<li><b>Casillas especiales:</b> 🪿 <b>Oca</b>: saltas a la siguiente oca y vuelves a tirar. 🎲 <b>Dados</b>: vuelves a tirar. 💀 <b>Calavera</b>: retrocedes 8 casillas y pasa el turno.</li>
-<li><b>La meta:</b> al llegar hay que acertar una <b>pregunta final</b> difícil. Si fallas, retrocedes 3 casillas y lo intentas en otro turno.</li>
-<li><b>Preguntas de test</b> (geografía, ciencia, arte, cine, música, deportes) y <b>Más o menos</b>: se leen en la pantalla central y se responden en el móvil con el color o la forma. Hay <b>tiempo límite</b> (25 a 45 segundos).</li>
-<li><b>Dinámicas</b> (mímica, dibujo, palabras prohibidas, preguntas rápidas y emojis): el juego elige al azar quién actúa y <b>solo esa persona ve la palabra</b> en su móvil. Todas tienen tiempo límite.</li>
-<li><b>Comodín 🃏 50/50:</b> cada equipo empieza con uno y quita dos opciones incorrectas en una pregunta de test. Cada <b>3 aciertos seguidos 🔥</b> ganáis otro.</li>
-<li><b>Gana</b> el primero que llega a la meta. Sale el podio y podéis pedir <b>revancha</b>.</li></ol>`;
+const RULES_G=`<div class=rl>
+<h4>🎯 Objetivo</h4><p>Ser el primer equipo en conseguir los <b>gajos</b> elegidos al crear la partida (3, 4 o 6).</p>
+<h4>📱 Cómo se juega</h4><p>Cada equipo tiene <b>un móvil</b> y su <b>ficha</b>. La pantalla central (tele u ordenador) enseña el tablero y las preguntas. En el móvil se tira el dado y se responde.</p>
+<h4>🎲 Tu turno</h4><ul>
+<li>Tira el dado y tu ficha avanza. La pantalla anuncia la categoría de la casilla.</li>
+<li><b>Aciertas</b> → vuelves a tirar.</li>
+<li><b>Fallas o se acaba el tiempo</b> → pasa el turno y se ve la clasificación.</li></ul>
+<h4>❓ Tipos de pregunta</h4><ul>
+<li><b>Test</b> (geografía, ciencia, arte, cine, música y deportes): se lee en la pantalla y se responde en el móvil con el color o la forma. Hay 3 niveles de dificultad (★ ★★ ★★★) y tiempo límite de 25 a 45 segundos.</li>
+<li><b>Más o menos:</b> dos opciones, ¿cuál es más grande, antiguo, alto…?</li>
+<li><b>Dinámicas</b> (mímica, dibujo, palabras prohibidas, preguntas rápidas y emojis): el juego elige quién del equipo actúa y <b>solo esa persona ve la palabra</b>; sus compañeros adivinan. Los <b>otros equipos</b> también ven la palabra para comprobar si aciertan.</li></ul>
+<h4>⭐ Gajos y puntos</h4><ul>
+<li>Acertar un test da <b>puntos</b> en esa categoría: 25, 50 o 75 según el nivel.</li>
+<li><b>Casilla dorada</b> (borde dorado): pregunta difícil. Si aciertas, te llevas el <b>gajo</b> de esa categoría.</li>
+<li><b>Tienda 🛒:</b> con <b>100 puntos</b> en una categoría puedes comprar su pregunta de gajo sin caer en la casilla. Se gastan los 100 puntos y toda la mesa lo ve.</li>
+<li><b>Con el gajo ya no sumas puntos</b> en esa categoría.</li>
+<li><b>🛡️ Defensa:</b> si caes en la casilla dorada de un gajo que ya tienes, te toca una pregunta de nivel 2. Si la fallas, <b>pierdes el gajo</b> y sus puntos (y vuelves a poder sumar y comprarlo).</li></ul>
+<h4>🃏 Comodín y racha</h4><p>Cada equipo empieza con un <b>comodín 50/50</b>: en un test quita dos opciones incorrectas. Cada <b>3 aciertos seguidos 🔥</b> ganáis otro.</p>
+<h4>🏆 Final</h4><p>Gana el primero que consigue los gajos. Sale el podio y podéis pedir <b>revancha</b>.</p></div>`;
+const RULES_O=`<div class=rl>
+<h4>🎯 Objetivo</h4><p>Ser el primer equipo en llegar a la <b>meta 🏁</b> al final del camino.</p>
+<h4>📱 Cómo se juega</h4><p>Cada equipo tiene <b>un móvil</b> y su <b>ficha</b>. La pantalla central enseña el camino y las preguntas. En el móvil se tira el dado y se responde.</p>
+<h4>🎲 Tu turno</h4><ul>
+<li>Tira el dado y tu ficha avanza casilla a casilla. Cada casilla es una categoría, y las preguntas se vuelven más difíciles según te acercas a la meta.</li>
+<li><b>Aciertas</b> → te quedas donde estás y <b>vuelves a tirar</b>.</li>
+<li><b>Fallas o se acaba el tiempo</b> → <b>retrocedes</b> 2, 3 o 4 casillas según el nivel y pasa el turno.</li></ul>
+<h4>✨ Casillas especiales</h4><ul>
+<li>🪿 <b>Oca:</b> saltas a la siguiente oca y vuelves a tirar.</li>
+<li>🎲 <b>Dados:</b> vuelves a tirar.</li>
+<li>💀 <b>Calavera:</b> retrocedes 8 casillas y pasa el turno.</li></ul>
+<h4>🏁 La meta</h4><p>Al llegar hay que acertar una <b>pregunta final</b> difícil. Si fallas, retrocedes 3 casillas y lo intentas en otro turno.</p>
+<h4>❓ Tipos de pregunta</h4><ul>
+<li><b>Test</b> (geografía, ciencia, arte, cine, música, deportes) y <b>Más o menos</b>: se leen en la pantalla y se responde en el móvil con el color o la forma. Tiempo límite de 25 a 45 segundos.</li>
+<li><b>Dinámicas</b> (mímica, dibujo, palabras prohibidas, preguntas rápidas y emojis): el juego elige quién actúa y <b>solo esa persona ve la palabra</b>. Los <b>otros equipos</b> también la ven para comprobar si aciertan.</li></ul>
+<h4>🃏 Comodín y racha</h4><p>Cada equipo empieza con un <b>comodín 50/50</b>: en un test quita dos opciones incorrectas. Cada <b>3 aciertos seguidos 🔥</b> ganáis otro.</p>
+<h4>🏆 Final</h4><p>Gana el primero que acierta la pregunta final en la meta. Sale el podio y podéis pedir <b>revancha</b>.</p></div>`;
 const rules=m=>m=="oca"?RULES_O:RULES_G;
 var shown=[],anim=[],moveLock=false,lbOpen=true,myTok="";
 let R,code,me=-1,S,lastV=-1,tp,off=0,ans=false,autoV=-1,busy=false,prevPh="",prevPhT="",animFor=-1,animForT=-1,toV=-1,gxV=-1;
@@ -242,9 +256,9 @@ setInterval(()=>document.querySelectorAll(".cl").forEach(e=>{const r=Math.max(0,
 
 const sum=t=>t.w.reduce((a,b)=>a+b,0),tot=t=>t.pt.reduce((a,b)=>a+b,0);
 const wedges=t=>`<div class=wg>${WEDGE.map((w,j)=>`<span class="wd${t.w[j]?" ok":""}" style="--c:${CAT[w][2]}">${CAT[w][0]}<small>${t.w[j]?"✔":t.pt[j]}</small></span>`).join("")}</div>`;
-const chip=c=>{const k=CAT[c.c];return `<div class=chip style="background:${k[2]};color:${k[3]}">${k[0]} ${k[1]} · ${"★".repeat(c.l)} ${LV[c.l]}${c.w?(S.mode=="oca"?" · 🏁 META":" · ⭐ GAJO"):c.d?" · 🛡️ DEFENSA":""}</div>`};
+const chip=c=>{const k=CAT[c.c];return `<div class=chip style="background:${k[2]};color:${k[3]}">${k[0]} ${k[1]} · ${"★".repeat(c.l)} ${LV[c.l]}${c.b?" · 🛒 COMPRA":""}${c.w?(S.mode=="oca"?" · 🏁 META":" · ⭐ GAJO"):c.d?" · 🛡️ DEFENSA":""}</div>`};
 function annH(s){const c=S.card,k=CAT[c.c],t=s.t[s.cur],pv=isP(c.c);
- return `<div class=ann style="background:${k[2]};color:${k[3]}"><div class=sub>Ha tocado…</div><div class=bigemo>${k[0]}</div><div class=huge>${k[1]}</div>
+ return `<div class=ann style="background:${k[2]};color:${k[3]}">${c.b?`<div class=perf style="background:rgba(0,0,0,.35)">🛒 <b>${esc(t.n)}</b> gasta 100 puntos y compra una pregunta de gajo</div>`:""}<div class=sub>Ha tocado…</div><div class=bigemo>${k[0]}</div><div class=huge>${k[1]}</div>
  <div class=sub>${"★".repeat(c.l)} Dificultad ${LV[c.l].toLowerCase()}${c.w?(S.mode=="oca"?" · 🏁 ¡PREGUNTA DE META!":" · ⭐ ¡GAJO EN JUEGO!"):c.d?" · 🛡️ ¡DEFIENDE TU GAJO!":""}</div>`+
  (pv?`<div class=perf>🎯 Le toca a <b>${esc(c.pf||"un jugador de "+t.n)}</b><br><small>Solo esa persona verá la palabra en su móvil</small></div>`
    :isF(c.c)?`<div class=perf>⚡ ¡Responde todo el equipo ${esc(t.n)}!</div>`:`<div class=perf>👀 Atentos a la pantalla</div>`)+`</div>`}
@@ -348,10 +362,11 @@ function team(){const s=S,t=s.t[me],my=s.cur==me,c=s.card;M.className="";
  if(s.ph=="lobby")h+=`Esperando a que empiece la partida…<br><small>${esc(t.mb.join(", "))}</small>`;
  else if(s.ph=="end")h+=`🏆 Gana ${esc(s.win)}<br>Vosotros: ${s.rk.indexOf(me)+1}.º puesto`;
  else if(s.ph=="rank")h+="📊 Clasificación en la pantalla central<br><b>Vais "+(s.rk.indexOf(me)+1)+".º</b><br>"+(my?"¡Ahora os toca a vosotros!<button class=btn id=gx>Continuar ▶</button>":"Ahora juega <b>"+esc(s.t[s.cur].n)+"</b>");
- else if(!my)h+=`Turno de <b>${esc(s.t[s.cur].n)}</b><br>${esc(s.m)}<br>${s.ph=="card"?"👀 Mirad la pantalla central":""}`;
+ else if(!my){h+=`Turno de <b>${esc(s.t[s.cur].n)}</b><br>${esc(s.m)}<br>${s.ph=="card"?"👀 Mirad la pantalla central":""}`;
+  if(s.ph=="card"&&s.pv&&s.pv.o)h+=`<div class=sub style="margin-top:10px">🤫 La palabra que tienen que adivinar es:</div><div class=word>${esc(s.pv.w)}</div>${s.pv.f?`<div>🚫 No pueden decir: <b>${esc(s.pv.f)}</b></div>`:""}<div class=sub>No se lo digáis: solo para comprobar si aciertan</div>`}
  else if(s.ph=="roll")h+=`${esc(s.m)}<button class=btn id=ro>🎲 Tirar el dado</button>`+(isO(s)?[]:WEDGE).map((w,j)=>!t.w[j]&&t.pt[j]>=100?`<button class="btn buy" data-b=${j}>🛒 Comprar gajo ${CAT[w][0]} (100 pts)</button>`:"").join("");
  else if(s.ph=="ann"){const k=CAT[c.c],pv=isP(c.c);
-  h+=`<div class=ann style="background:${k[2]};color:${k[3]}"><div class=bigemo style="font-size:70px">${k[0]}</div><div class=qt>${k[1]}</div><div>${"★".repeat(c.l)} ${LV[c.l]}${c.w?" · ⭐ GAJO":c.d?" · 🛡️ DEFIENDE TU GAJO":""}</div>${pv?`<div class=perf>🎯 Le toca a <b>${esc(c.pf||"alguien del equipo")}</b></div>`:""}</div><button class=btn id=rd>¡Listos!</button>`}
+  h+=`<div class=ann style="background:${k[2]};color:${k[3]}"><div class=bigemo style="font-size:70px">${k[0]}</div><div class=qt>${k[1]}</div><div>${c.b?"🛒 Compra de gajo · ":""}${"★".repeat(c.l)} ${LV[c.l]}${c.w?" · ⭐ GAJO":c.d?" · 🛡️ DEFIENDE TU GAJO":""}</div>${pv?`<div class=perf>🎯 Le toca a <b>${esc(c.pf||"alguien del equipo")}</b></div>`:""}</div><button class=btn id=rd>¡Listos!</button>`}
  else if(s.ph=="card"){
   if(isQ(c.c))h+=`<div class="cl clock" data-dl=${c.dl} data-to=1></div>Mira la pantalla central y responde:<div class=tb>${OC.slice(0,c.o.length).map((o,j)=>c.o[j]==null?`<button disabled style="background:#475569;opacity:.25">✖</button>`:`<button data-x=${j} style="background:${o[0]};color:${o[1]}">${SH[j]}</button>`).join("")}</div>${isT(c.c)&&!c.f&&(t.cm||0)>0?`<button class="btn alt" id=ff>🃏 Comodín 50/50 (${t.cm})</button>`:""}`;
   else if(!c.rv)h+=`<div class=qt>${CAT[c.c][0]} ${CAT[c.c][1]}</div><p>${c.pf?`Le toca a <b>${esc(c.pf)}</b>. Pásale el móvil y que nadie más mire.`:"Pulsa para empezar."}</p><button class=btn id=rv>👀 Ver y empezar</button>`;
