@@ -108,7 +108,7 @@ function getState(c, me, v) {
   let card = null, pv = null;
   if (s.card) {
     const k = s.card, it = bk(k.c, k.l)[k.i], res = s.ph == "res", show = s.ph == "card" || res;
-    card = { c: k.c, l: k.l, w: k.w, pf: k.pf, rv: k.rv, dl: k.dl, f: k.x ? 1 : 0 };
+    card = { c: k.c, l: k.l, w: k.w, d: k.d ? 1 : 0, b: k.b ? 1 : 0, pf: k.pf, rv: k.rv, dl: k.dl, f: k.x ? 1 : 0 };
     if (isQ(k.c) && show) {                                   // test: pregunta y opciones, solo cuando toca
       const a = it.split("|"); card.q = a[0];
       card.o = k.o.map((j, pos) => (k.x && !res && k.x.indexOf(pos) >= 0) ? null : a[1 + j]);   // comodín 50/50: dos opciones ocultas
@@ -119,6 +119,8 @@ function getState(c, me, v) {
     if (res && !isQ(k.c)) card.rw = isF(k.c) ? it.split("|")[1] : k.c == "pro" ? it.split(":")[0] : it;
     if (me == s.cur && k.rv && !isQ(k.c))                      // contenido privado: solo móvil del equipo que juega
       pv = k.c == "pro" ? { w: it.split(":")[0], f: it.split(":")[1] } : isF(k.c) ? { a: it.split("|")[1] } : { w: it };
+    else if (me >= 0 && me != s.cur && k.rv && isP(k.c))      // los OTROS equipos ven la palabra para poder comprobar si se acierta (nunca la pantalla central ni el equipo que juega)
+      pv = { o: 1, w: k.c == "pro" ? it.split(":")[0] : it, f: k.c == "pro" ? it.split(":")[1] : "" };
   }
   return { v: s.v, now: Date.now(), goal: s.goal || 6, mode: s.mode || "gajos", sp: s.sp || null, mv: s.mv || null, mvt: s.mvt, ph: s.ph, cur: s.cur, m: s.m, d: s.d, r: s.r, win: s.win, rk: s.rk, t: s.t, card: card, pv: pv };
 }
@@ -192,7 +194,7 @@ function act(c, me, a, x) {
       }
     } else if (!oca && mine && a == "buy" && s.ph == "roll" && p.pt[x] >= 100 && !p.w[x]) {
       p.pt[x] -= 100; s.m = p.n + " compra una pregunta de gajo"; s.d = 0;
-      pick(s, WEDGE[x], 3, true);
+      pick(s, WEDGE[x], 3, true); s.card.b = 1;
     } else if ((mine || me == -1) && a == "ready" && s.ph == "ann") {
       s.ph = "card";
       if (isQ(k.c)) k.dl = Date.now() + (k.c == "mas" ? TQ_MAS : TQ[k.l]) * 1000;   // tiempo límite en las de opciones
@@ -220,7 +222,8 @@ function act(c, me, a, x) {
       let gain = "¡Bien hecho!";
       if (ok && !oca) {
         if (k.w) { p.w[wi] = 1; gain = "¡Gajo conseguido!"; }
-        else if (wi >= 0) { p.pt[wi] += PTS[k.l]; gain = "+" + PTS[k.l] + " puntos"; }
+        else if (wi >= 0 && !p.w[wi]) { p.pt[wi] += PTS[k.l]; gain = "+" + PTS[k.l] + " puntos"; }
+        else if (wi >= 0) gain = "¡Bien! (ya tenéis ese gajo: no suma puntos)";
       }
       let rc = 0;
       if (ok) {                                                          // racha: cada 3 aciertos seguidos → un comodín 50/50 más
