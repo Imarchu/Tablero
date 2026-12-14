@@ -149,7 +149,7 @@ const RULES_G=`<div class=rl>
 <h4>❓ Tipos de pregunta</h4><ul>
 <li><b>Test</b> (geografía, ciencia, arte, cine, música y deportes): se lee en la pantalla y se responde en el móvil con el color o la forma. Hay 3 niveles de dificultad (★ ★★ ★★★) y tiempo límite de 25 a 45 segundos.</li>
 <li><b>Más o menos:</b> dos opciones, ¿cuál es más grande, antiguo, alto…?</li>
-<li><b>Dinámicas</b> (mímica, dibujo, palabras prohibidas, preguntas rápidas y emojis): el juego elige quién del equipo actúa y <b>solo esa persona ve la palabra</b>; sus compañeros adivinan. Los <b>otros equipos</b> también ven la palabra para comprobar si aciertan.</li></ul>
+<li><b>Dinámicas</b> (mímica, dibujo, palabras prohibidas, preguntas rápidas y emojis): el juego elige quién del equipo actúa y <b>solo esa persona ve la palabra</b>; sus compañeros adivinan. Los <b>otros equipos</b> también ven la palabra o la respuesta para comprobar si aciertan.</li></ul>
 <h4>⭐ Gajos y puntos</h4><ul>
 <li>Acertar un test da <b>puntos</b> en esa categoría: 25, 50 o 75 según el nivel.</li>
 <li><b>Casilla dorada</b> (borde dorado): pregunta difícil. Si aciertas, te llevas el <b>gajo</b> de esa categoría.</li>
@@ -172,7 +172,7 @@ const RULES_O=`<div class=rl>
 <h4>🏁 La meta</h4><p>Al llegar hay que acertar una <b>pregunta final</b> difícil. Si fallas, retrocedes 3 casillas y lo intentas en otro turno.</p>
 <h4>❓ Tipos de pregunta</h4><ul>
 <li><b>Test</b> (geografía, ciencia, arte, cine, música, deportes) y <b>Más o menos</b>: se leen en la pantalla y se responde en el móvil con el color o la forma. Tiempo límite de 25 a 45 segundos.</li>
-<li><b>Dinámicas</b> (mímica, dibujo, palabras prohibidas, preguntas rápidas y emojis): el juego elige quién actúa y <b>solo esa persona ve la palabra</b>. Los <b>otros equipos</b> también la ven para comprobar si aciertan.</li></ul>
+<li><b>Dinámicas</b> (mímica, dibujo, palabras prohibidas, preguntas rápidas y emojis): el juego elige quién actúa y <b>solo esa persona ve la palabra</b>. Los <b>otros equipos</b> también ven la palabra o la respuesta para comprobar si aciertan.</li></ul>
 <h4>🃏 Comodín y racha</h4><p>Cada equipo empieza con un <b>comodín 50/50</b>: en un test quita dos opciones incorrectas. Cada <b>3 aciertos seguidos 🔥</b> ganáis otro.</p>
 <h4>🏆 Final</h4><p>Gana el primero que acierta la pregunta final en la meta. Sale el podio y podéis pedir <b>revancha</b>.</p></div>`;
 const rules=m=>m=="oca"?RULES_O:RULES_G;
@@ -363,7 +363,8 @@ function team(){const s=S,t=s.t[me],my=s.cur==me,c=s.card;M.className="";
  else if(s.ph=="end")h+=`🏆 Gana ${esc(s.win)}<br>Vosotros: ${s.rk.indexOf(me)+1}.º puesto`;
  else if(s.ph=="rank")h+="📊 Clasificación en la pantalla central<br><b>Vais "+(s.rk.indexOf(me)+1)+".º</b><br>"+(my?"¡Ahora os toca a vosotros!<button class=btn id=gx>Continuar ▶</button>":"Ahora juega <b>"+esc(s.t[s.cur].n)+"</b>");
  else if(!my){h+=`Turno de <b>${esc(s.t[s.cur].n)}</b><br>${esc(s.m)}<br>${s.ph=="card"?"👀 Mirad la pantalla central":""}`;
-  if(s.ph=="card"&&s.pv&&s.pv.o)h+=`<div class=sub style="margin-top:10px">🤫 La palabra que tienen que adivinar es:</div><div class=word>${esc(s.pv.w)}</div>${s.pv.f?`<div>🚫 No pueden decir: <b>${esc(s.pv.f)}</b></div>`:""}<div class=sub>No se lo digáis: solo para comprobar si aciertan</div>`}
+  if(s.ph=="card"&&s.pv&&s.pv.o&&s.pv.a!=null)h+=`<div class=sub style="margin-top:10px">❓ ${esc(c.q||"")}</div><div class=sub>🤫 La respuesta correcta es:</div><div class=word>${esc(s.pv.a)}</div><div class=sub>No se la digáis: solo para comprobar si aciertan</div>`;
+  else if(s.ph=="card"&&s.pv&&s.pv.o)h+=`<div class=sub style="margin-top:10px">🤫 La palabra que tienen que adivinar es:</div><div class=word>${esc(s.pv.w)}</div>${s.pv.f?`<div>🚫 No pueden decir: <b>${esc(s.pv.f)}</b></div>`:""}<div class=sub>No se lo digáis: solo para comprobar si aciertan</div>`}
  else if(s.ph=="roll")h+=`${esc(s.m)}<button class=btn id=ro>🎲 Tirar el dado</button>`+(isO(s)?[]:WEDGE).map((w,j)=>!t.w[j]&&t.pt[j]>=100?`<button class="btn buy" data-b=${j}>🛒 Comprar gajo ${CAT[w][0]} (100 pts)</button>`:"").join("");
  else if(s.ph=="ann"){const k=CAT[c.c],pv=isP(c.c);
   h+=`<div class=ann style="background:${k[2]};color:${k[3]}"><div class=bigemo style="font-size:70px">${k[0]}</div><div class=qt>${k[1]}</div><div>${c.b?"🛒 Compra de gajo · ":""}${"★".repeat(c.l)} ${LV[c.l]}${c.w?" · ⭐ GAJO":c.d?" · 🛡️ DEFIENDE TU GAJO":""}</div>${pv?`<div class=perf>🎯 Le toca a <b>${esc(c.pf||"alguien del equipo")}</b></div>`:""}</div><button class=btn id=rd>¡Listos!</button>`}
