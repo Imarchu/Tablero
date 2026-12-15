@@ -151,7 +151,7 @@ const RULES_G=`<div class=rl>
 <h4>❓ Tipos de pregunta</h4><ul>
 <li><b>Test</b> (geografía, ciencia, arte, cine, música y deportes): se lee en la pantalla y se responde en el móvil con el color o la forma. Hay 3 niveles de dificultad (★ ★★ ★★★) y tiempo límite de 25 a 45 segundos.</li>
 <li><b>Más o menos:</b> dos opciones, ¿cuál es más grande, antiguo, alto…?</li>
-<li><b>👨‍👩‍👧 Recuerdos de la familia:</b> si el anfitrión ha escrito preguntas propias, salen mezcladas en casillas normales, como un test. No dan puntos ni gajos, pero cuentan para la racha.</li>
+<li><b>👨‍👩‍👧 Recuerdos de la familia:</b> si los equipos han escrito preguntas sobre la familia (o se ha cargado un lote), salen mezcladas en casillas normales, como un test. No dan puntos ni gajos, pero cuentan para la racha.</li>
 <li><b>Dinámicas</b> (mímica, dibujo, palabras prohibidas, preguntas rápidas y emojis): el juego elige quién del equipo actúa y <b>solo esa persona ve la palabra</b>; sus compañeros adivinan. Los <b>otros equipos</b> también ven la palabra o la respuesta para comprobar si aciertan.</li></ul>
 <h4>⭐ Gajos y puntos</h4><ul>
 <li>Acertar un test da <b>puntos</b> en esa categoría: 25, 50 o 75 según el nivel.</li>
@@ -174,7 +174,7 @@ const RULES_O=`<div class=rl>
 <li>💀 <b>Calavera:</b> retrocedes 8 casillas y pasa el turno.</li></ul>
 <h4>🏁 La meta</h4><p>Al llegar hay que acertar una <b>pregunta final</b> difícil. Si fallas, retrocedes 3 casillas y lo intentas en otro turno.</p>
 <h4>❓ Tipos de pregunta</h4><ul>
-<li><b>Test</b> (geografía, ciencia, arte, cine, música, deportes), <b>Más o menos</b> y las <b>👨‍👩‍👧 preguntas de la familia</b> (si el anfitrión ha escrito alguna): se leen en la pantalla y se responde en el móvil con el color o la forma. Tiempo límite de 25 a 45 segundos.</li>
+<li><b>Test</b> (geografía, ciencia, arte, cine, música, deportes), <b>Más o menos</b> y las <b>👨‍👩‍👧 preguntas de la familia</b> (si las hay): se leen en la pantalla y se responde en el móvil con el color o la forma. Tiempo límite de 25 a 45 segundos.</li>
 <li><b>Dinámicas</b> (mímica, dibujo, palabras prohibidas, preguntas rápidas y emojis): el juego elige quién actúa y <b>solo esa persona ve la palabra</b>. Los <b>otros equipos</b> también ven la palabra o la respuesta para comprobar si aciertan.</li></ul>
 <h4>🃏 Comodín y racha</h4><p>Cada equipo empieza con un <b>comodín 50/50</b>: en un test quita dos opciones incorrectas. Cada <b>4 aciertos seguidos 🔥</b> ganáis otro (se guardan como máximo 2).</p>
 <h4>🏆 Final</h4><p>Gana el primero que acierta la pregunta final en la meta. Sale el podio y podéis pedir <b>revancha</b>.</p></div>`;
@@ -342,13 +342,26 @@ function rankH(s){const v=t=>isO(s)?t.p:sum(t)*100+tot(t),mx=Math.max(1,...s.t.m
  return `<div class=huge>📊 Clasificación</div>`+s.rk.map((i,j)=>{const t=s.t[i];return `<div class=rw><span class=rp>${["🥇","🥈","🥉"][j]||(j+1)+"."}</span><div class=rt><div class=rb style="width:${Math.max(40,Math.round(v(t)/mx*100))}%;background:${COL[i]}">${tokOf(s,i)} ${esc(t.n)}</div></div><span class=rs>${isO(s)?"casilla "+t.p+"/"+s.goal:sum(t)+"/"+(s.goal||6)+" · "+tot(t)+" pts"}</span></div>`}).join("")+`<div class=sub>Ahora juega <b style="color:${COL[s.cur]}">${esc(s.t[s.cur].n)}</b></div>`}
 var fqd=["","","","",""],fqOpen=false;
 const fqPh=["Pregunta (ej: ¿En qué año se construyó la casa?)","Respuesta correcta","Respuesta incorrecta 1","Respuesta incorrecta 2","Respuesta incorrecta 3"];
-function famH(s){const L=s.fq||[];return `<details class=p id=fqb${fqOpen?" open":""}><summary>👨‍👩‍👧 Preguntas de la familia (opcional) · ${L.length}</summary><div class=sub>Escribid preguntas sobre vosotros: saldrán mezcladas en casillas normales y se responden en el móvil como un test.</div>`+
+function famH(s){const L=s.fqm||[],lt=s.lote?` Se guardarán también en el lote «${esc(s.lote)}» para futuras partidas.`:"";
+ return `<details class=p id=fqb${fqOpen?" open":""}><summary>👨‍👩‍👧 Preguntas de la familia (opcional) · ${L.length}</summary><div class=sub>Escribid preguntas sobre vuestra familia con la respuesta correcta y tres incorrectas (máx. 5 por equipo). Nadie más verá las vuestras: serán una sorpresa para los demás equipos.${lt}</div>`+
  fqPh.map((p,i)=>`<input class=fqi data-i=${i} maxlength=${i?80:140} placeholder="${esc(p)}" value="${esc(fqd[i])}">`).join("")+`<button class="btn alt" id=fqa>➕ Añadir pregunta</button>`+
- L.map((q,i)=>{const a=q.split("|");return `<div class=fqr><span>• ${esc(a[0])} → <b>${esc(a[1])}</b></span><button class=fqx data-i=${i}>✕</button></div>`}).join("")+`</details>`}
+ L.map(o=>{const a=o.q.split("|");return `<div class=fqr><span>• ${esc(a[0])} → <b>${esc(a[1])}</b></span><button class=fqx data-i=${o.i}>✕</button></div>`}).join("")+`</details>`}
+var LOT=null,ltd="";
+function loteH(s){if(!LOT)return"";const L=LOT.l||[];
+ return `<div class=p><h3>📦 Preguntas de la familia</h3>`+(LOT.on?`<div class=sub>Escribe el nombre del lote (ej: Familia García) y pulsa “Usar lote”: se cargan sus preguntas guardadas. Las que escriban los equipos desde el móvil se añadirán a ese lote para otras partidas.</div>
+ <input id=lt list=ltl maxlength=40 placeholder="Nombre del lote" autocomplete=off value="${esc(ltd||s.lote||"")}"><datalist id=ltl>${L.map(x=>`<option value="${esc(x.n)}">${x.c} preguntas</option>`).join("")}</datalist><button class="btn alt" id=lt2>📦 Usar lote</button>`
+ :`<div class=sub>Los lotes guardados no están configurados: las preguntas que escriban los equipos desde el móvil valdrán solo para esta partida.</div>`)+
+ `<div class=sub>${s.lote?`Lote activo: <b>${esc(s.lote)}</b> · `:""}<b>${s.fqn||0}</b> pregunta${s.fqn==1?"":"s"} preparada${s.fqn==1?"":"s"} 🤫 (nadie las ve)</div></div>`}
+function loteWire(af){
+ if(LOT===null){LOT={on:1,l:[]};rpc("lotesList").then(r=>{LOT=r||{on:0,l:[]};if(S&&S.ph=="lobby"&&R=="host")host()}).catch(()=>{LOT={on:0,l:[]}})}
+ const e=$("#lt");if(!e)return;e.oninput=()=>{ltd=e.value};if(af){e.focus();try{e.setSelectionRange(e.value.length,e.value.length)}catch(x){}}
+ on("#lt2",async()=>{const v=(e.value||"").trim();if(!v)return;const b=$("#lt2");b.disabled=true;b.textContent="Cargando…";let r=null;try{r=await rpc("loteUsar",code,v)}catch(x){}
+  if(!r||r.err){alert("No he podido leer el lote. Inténtalo otra vez.");b.disabled=false;b.textContent="📦 Usar lote";return}
+  ltd="";LOT=null;lastV=-1;apply(r)})}
 function famWire(af){const b=$("#fqb");if(!b)return;b.ontoggle=()=>{fqOpen=b.open};
  b.querySelectorAll(".fqi").forEach(e=>e.oninput=()=>{fqd[+e.dataset.i]=e.value});
  if(af>=0){const e=b.querySelector('.fqi[data-i="'+af+'"]');if(e){e.focus();try{e.setSelectionRange(e.value.length,e.value.length)}catch(x){}}}
- on("#fqa",()=>{const f=fqd.map(z=>z.replace(/\|/g,"/").trim());if(f.some(z=>!z)){alert("Rellena la pregunta y las cuatro respuestas.");return}fqd=["","","","",""];fqOpen=true;go("addfq",f.join("|"))});
+ on("#fqa",()=>{const f=fqd.map(z=>z.replace(/\|/g,"/").trim());if(f.some(z=>!z)){alert("Rellena la pregunta y las cuatro respuestas.");return}if(S&&S.fqm&&S.fqm.length>=5){alert("Cada equipo puede escribir como máximo 5 preguntas.");return}fqd=["","","","",""];fqOpen=true;go("addfq",f.join("|"))});
  b.querySelectorAll(".fqx").forEach(e=>e.onclick=()=>{fqOpen=true;go("delfq",+e.dataset.i)})}
 function statsH(s){const st=s.st;if(!st||!st.t)return"";const T=s.t,L=[],nm=i=>tokOf(s,i)+" <b>"+esc(T[i].n)+"</b>";
  let bi=0;st.t.forEach((e,i)=>{if((e.b||0)>(st.t[bi].b||0))bi=i});if(st.t[bi]&&st.t[bi].b>=2)L.push(`🔥 <b>Mejor racha:</b> ${nm(bi)} con ${st.t[bi].b} aciertos seguidos`);
@@ -358,12 +371,12 @@ function statsH(s){const st=s.st;if(!st||!st.t)return"";const T=s.t,L=[],nm=i=>t
  if(st.m&&st.m.q)L.push(`💥 <b>La pregunta que se escapó:</b> ${esc(st.m.q)} → <b>${esc(st.m.a)}</b>`);
  return L.length?`<div class="p st"><h3>📈 Curiosidades de la partida</h3><ul>${L.map(x=>"<li>"+x+"</li>").join("")}</ul></div>`:""}
 function host(){const s=S;M.className=s.ph=="lobby"?"":"w";syncShown(s);
- if(s.ph=="lobby"){const j=s.t.filter(t=>t.j).length,ae=document.activeElement,af=ae&&ae.classList&&ae.classList.contains("fqi")?+ae.dataset.i:-1;
+ if(s.ph=="lobby"){const j=s.t.filter(t=>t.j).length,ae=document.activeElement,af=ae&&ae.id=="lt"?1:0;
   M.innerHTML=`<h2>Entrad desde cada móvil en esta misma dirección y escribid el código:</h2><div class=big>${code}</div>
   <div class=p>${s.t.map((t,i)=>`<div><span class=tkb style="--tc:${COL[i]}">${t.j?tokOf(s,i):""}</span> ${t.j?`<b>${esc(t.n)}</b> · ${esc(t.mb.join(", ")||"sin participantes")}`:"<i>esperando equipo…</i>"}</div>`).join("")}</div>
-  ${famH(s)}
+  ${loteH(s)}
   <button class=btn id=st ${j<1?"disabled":""}>Empezar con ${j} equipo${j==1?"":"s"}</button>
-  <div class=sub>Modo: <b>${s.mode=="oca"?"🪿 La Oca · "+s.goal+" casillas":"🧩 Clásico · "+s.goal+" gajos"}</b></div><details class=p><summary>📖 Cómo se juega</summary>${rules(s.mode)}</details>`;on("#st",()=>go("start"));famWire(af);return}
+  <div class=sub>Modo: <b>${s.mode=="oca"?"🪿 La Oca · "+s.goal+" casillas":"🧩 Clásico · "+s.goal+" gajos"}</b></div><details class=p><summary>📖 Cómo se juega</summary>${rules(s.mode)}</details>`;on("#st",()=>go("start"));loteWire(af);return}
  if(s.ph=="end"){M.innerHTML=podium(s)+statsH(s)+`<button class=btn id=rm>🔁 Revancha (mismos equipos, preguntas nuevas)</button><button class="btn alt" onclick="home()">Nueva partida</button>`;on("#rm",()=>go("rematch"));return}
  if((s.ph=="ann"||s.ph=="spc")&&prevPh=="roll"&&s.d&&animFor!=s.v){animFor=s.v;prevPh=s.ph;moveLock=true;setTimeout(()=>{moveLock=false},4500);   // el dado gira antes del anuncio
   const s2=Object.assign({},s,{ph:"roll",d:0,m:"🎲 ¡Tirando el dado!"});
@@ -380,7 +393,7 @@ function team(){const s=S,t=s.t[me],my=s.cur==me,c=s.card;M.className="";
   {const ex=(s.mv&&s.mv.length>1?Math.min(10,Math.abs(s.mv[1]-s.mv[0])):0),w=(s.d+ex)*270+700;
   spin($("#dd"),s.d,()=>{const q=$(".sub");if(q)q.textContent="Moviendo la ficha…";setTimeout(()=>{if(S&&(S.ph=="ann"||S.ph=="spc")&&R=="team")team()},w)},14);return}}
  let h=`<div class=hd><span class=tkb style="--tc:${COL[me]}">${tokOf(s,me)}</span><b>${esc(t.n)}</b> <span>${isO(s)?"🏁 "+t.p+"/"+s.goal:sum(t)+"/"+(s.goal||6)}</span> <span title="comodines">🃏${t.cm||0}</span>${t.sk>0?` <span title="racha">🔥${t.sk}</span>`:""}</div>${isO(s)?"":wedges(t)}<div class=p>`;
- if(s.ph=="lobby")h+=`Esperando a que empiece la partida…<br><small>${esc(t.mb.join(", "))}</small>`;
+ if(s.ph=="lobby")h+=`Esperando a que empiece la partida…<br><small>${esc(t.mb.join(", "))}</small>`+famH(s);
  else if(s.ph=="end")h+=`🏆 Gana ${esc(s.win)}<br>Vosotros: ${s.rk.indexOf(me)+1}.º puesto`+statsH(s);
  else if(s.ph=="rank")h+="📊 Clasificación en la pantalla central<br><b>Vais "+(s.rk.indexOf(me)+1)+".º</b><br>"+(my?"¡Ahora os toca a vosotros!<button class=btn id=gx>Continuar ▶</button>":"Ahora juega <b>"+esc(s.t[s.cur].n)+"</b>");
  else if(!my){h+=`Turno de <b>${esc(s.t[s.cur].n)}</b><br>${esc(s.m)}<br>${s.ph=="card"?"👀 Mirad la pantalla central":""}`;
@@ -398,7 +411,8 @@ function team(){const s=S,t=s.t[me],my=s.cur==me,c=s.card;M.className="";
    h+=`<button class=btn data-j=1>✅ ¡Lo hemos conseguido!</button><button class="btn alt" data-j=0>❌ No</button>`}}
  else if(s.ph=="spc")h+=`<div class="res ${s.r&&s.r.ok?"good":"bad"}">${esc(s.sp?s.sp.m:"")}</div><button class=btn id=nx>Continuar ▶</button>`;
  else if(s.ph=="res")h+=`<div class="res ${s.r.ok?"good":"bad"}">${esc(s.m)}</div>${streakH(s)}${isQ(c.c)?"":`<p>${isF(c.c)?"Respuesta":"Palabra"}: <b>${esc(c.rw)}</b></p>`}<button class=btn id=nx>Continuar ▶</button>`;
- M.innerHTML=h+`</div>`+(s.ph=="lobby"||s.ph=="end"?"":lboard(s));
+ const ae2=document.activeElement,af2=s.ph=="lobby"&&ae2&&ae2.classList&&ae2.classList.contains("fqi")?+ae2.dataset.i:-1;
+ M.innerHTML=h+`</div>`+(s.ph=="lobby"||s.ph=="end"?"":lboard(s));if(s.ph=="lobby")famWire(af2);
  {const d=$("#lbd");if(d)d.ontoggle=()=>{lbOpen=d.open}}
  on("#ro",()=>go("roll"));on("#rd",()=>go("ready"));on("#rv",()=>go("reveal"));on("#nx",()=>go("next"));on("#ff",()=>go("fifty"));on("#gx",()=>go("go"));on("#sa",()=>{ans=true;team()});
  document.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>go("buy",+b.dataset.b));
