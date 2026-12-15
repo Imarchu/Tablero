@@ -18,6 +18,8 @@ const PTS = [0, 25, 50, 75];                                      // puntos por 
 const TOK = ["🐶", "🐱", "🦊", "🐼", "🦁", "🐸", "🐙", "🦄", "🚀", "⚽", "🎩", "🍕"];
 // MODO OCA: casillas del camino según la duración elegida (corta / normal / larga)
 const CATN = { geo: "🌍", cie: "🔬", art: "🎨", cin: "🎬", mus: "🎵", dep: "⚽" };
+const RACHA = 4, CM_MAX = 2;             // comodín: cada 4 aciertos seguidos se gana otro, y como mucho se guardan 2
+const FAM_PROB = 0.25;                    // probabilidad de que una casilla normal saque una pregunta de la familia (si las hay)
 const DEF_LEVEL = 2;                    // nivel de la pregunta al caer en TU casilla de gajo ya conseguido: si fallas, pierdes ese gajo
 const OCA_LEN = { 3: 45, 4: 63, 6: 90 };
 const OCA_CATS = ["geo", "cin", "mim", "cie", "mus", "pro", "art", "dep", "mas", "dib", "emo", "rap"];   // categorías que se repiten a lo largo del camino
@@ -30,7 +32,7 @@ const ocaSpecial = (i, len) => (i > 0 && i < len ? (i % 9 == 0 ? "oca" : i == le
 const P = PropertiesService.getScriptProperties();
 
 const isT = c => WEDGE.indexOf(c) >= 0;                          // test de los 6 gajos
-const isQ = c => isT(c) || c == "mas";                            // preguntas con opciones (4 o 2)
+const isQ = c => isT(c) || c == "mas" || c == "fam";                            // preguntas con opciones (4 o 2)
 const isF = c => c == "rap" || c == "emo";                        // respuesta libre; la solución sale en el móvil
 const isP = c => c == "mim" || c == "dib" || c == "pro";          // palabra privada para quien actúa
 const cellCat = i => (i % 4 == 2 ? WEDGE[(i - 2) / 4] : NG[i - Math.floor((i + 1) / 4)]);   // casillas 2,6,10... = gajo
@@ -64,6 +66,30 @@ function doGet() {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
+function newStats(n) { return Array.from({ length: n }, () => ({ n: 0, k: 0, b: 0, c: {} })); }
+// Estadísticas para la pantalla final
+function rec(s, ti, k, ok, ms) {
+  if (!s.st) { s.st = newStats(s.n); s.sm = { f: null, m: null }; }
+  const e = s.st[ti]; if (!e) return;
+  e.n++; if (ok) e.k++;
+  const c = e.c[k.c] = e.c[k.c] || [0, 0]; c[1]++; if (ok) c[0]++;
+  if (ok && s.t[ti].sk > e.b) e.b = s.t[ti].sk;
+  if (ok && ms > 0 && (!s.sm.f || ms < s.sm.f.ms)) s.sm.f = { ms: ms, t: ti, c: k.c };
+  if (!ok && isQ(k.c) && k.c != "mas") {                              // la pregunta difícil que se escapó
+    const it = (k.c == "fam" ? s.fq[k.i] : bk(k.c, k.l)[k.i]) || "", a = it.split("|");
+    if (!s.sm.m || k.l >= s.sm.m.l) s.sm.m = { q: a[0], a: a[1], l: k.l };
+  }
+}
+// Pregunta de la familia en lugar de una normal (si el anfitrión ha escrito alguna y quedan sin usar)
+function famTry(s) {
+  if (!s.fq || !s.fq.length || Math.random() > FAM_PROB) return false;
+  const free = s.fq.map((_, i) => i).filter(i => s.u.indexOf("fam-" + i) < 0);
+  if (!free.length) return false;
+  const i = free[Math.floor(Math.random() * free.length)]; s.u.push("fam-" + i);
+  s.card = { c: "fam", l: 2, i: i, w: 0, o: [0, 1, 2, 3].sort(() => Math.random() - .5), rv: 0, pf: "" };
+  s.ph = "ann"; return true;
+}
+
 // La pantalla central crea la sala con n equipos (de 1 a 6)
 // mode: "gajos" (clásico) u "oca" (llegar a la meta). goal: 3, 4 o 6 → gajos necesarios, o duración del camino en el modo Oca
 function createRoom(n, goal, mode) {
@@ -73,7 +99,7 @@ function createRoom(n, goal, mode) {
   const L = "ABCDEFGHJKLMNPQRSTUVWXYZ";
   const c = Array.from({ length: 4 }, () => L[Math.floor(Math.random() * L.length)]).join("");
   save(c, {
-    n: n, goal: goal, mode: mode, cur: 0, ph: "lobby", m: "", u: [],
+    n: n, goal: goal, mode: mode, cur: 0, ph: "lobby", m: "", u: [], fq: [], st: newStats(n), sm: { f: null, m: null },
     t: Array.from({ length: n }, () => ({ n: "", mb: [], k: "", j: 0, p: 0, w: [0, 0, 0, 0, 0, 0], pt: [0, 0, 0, 0, 0, 0], cm: 1, sk: 0 }))
   });
   return c;
@@ -107,7 +133,7 @@ function getState(c, me, v) {
   if (v === s.v) return { same: true, now: Date.now() };
   let card = null, pv = null;
   if (s.card) {
-    const k = s.card, it = bk(k.c, k.l)[k.i], res = s.ph == "res", show = s.ph == "card" || res;
+    const k = s.card, it = k.c == "fam" ? s.fq[k.i] : bk(k.c, k.l)[k.i], res = s.ph == "res", show = s.ph == "card" || res;
     card = { c: k.c, l: k.l, w: k.w, d: k.d ? 1 : 0, b: k.b ? 1 : 0, pf: k.pf, rv: k.rv, dl: k.dl, f: k.x ? 1 : 0 };
     if (isQ(k.c) && show) {                                   // test: pregunta y opciones, solo cuando toca
       const a = it.split("|"); card.q = a[0];
@@ -122,11 +148,12 @@ function getState(c, me, v) {
     else if (me >= 0 && me != s.cur && k.rv && (isP(k.c) || isF(k.c)))      // los OTROS equipos ven la palabra/respuesta para poder comprobar si se acierta (nunca la pantalla central ni el equipo que juega)
       pv = isF(k.c) ? { o: 1, a: it.split("|")[1] } : { o: 1, w: k.c == "pro" ? it.split(":")[0] : it, f: k.c == "pro" ? it.split(":")[1] : "" };
   }
-  return { v: s.v, now: Date.now(), goal: s.goal || 6, mode: s.mode || "gajos", sp: s.sp || null, mv: s.mv || null, mvt: s.mvt, ph: s.ph, cur: s.cur, m: s.m, d: s.d, r: s.r, win: s.win, rk: s.rk, t: s.t, card: card, pv: pv };
+  return { v: s.v, now: Date.now(), goal: s.goal || 6, mode: s.mode || "gajos", sp: s.sp || null, mv: s.mv || null, mvt: s.mvt, ph: s.ph, cur: s.cur, m: s.m, d: s.d, r: s.r, win: s.win, rk: s.rk, t: s.t, card: card, pv: pv, fqn: (s.fq || []).length, fq: (me == -1 && s.ph == "lobby") ? (s.fq || []) : null, st: s.ph == "end" && s.st ? { t: s.st, f: s.sm && s.sm.f, m: s.sm && s.sm.m } : null };
 }
 
 // Saca una carta sin repetir dentro de la partida (s.u guarda las ya usadas)
-function pick(s, cat, l, gajo) {
+function pick(s, cat, l, gajo, nofam) {
+  if (!gajo && !nofam && famTry(s)) return;
   const arr = bk(cat, l), key = i => cat + l + "-" + i;
   let free = arr.map((_, i) => i).filter(i => s.u.indexOf(key(i)) < 0);
   if (!free.length) { s.u = s.u.filter(x => x.indexOf(cat + l + "-") != 0); free = arr.map((_, i) => i); }
@@ -189,30 +216,38 @@ function act(c, me, a, x) {
         const cat = cellCat(p.p), g = p.p % 4 == 2 && !p.w[WEDGE.indexOf(cat)];   // casilla de gajo pendiente → nivel 3
         const df = p.p % 4 == 2 && !g && p.w[WEDGE.indexOf(cat)] == 1;            // casilla de un gajo que ya tienes → hay que defenderlo
         const r = Math.random(), l = g ? 3 : df ? DEF_LEVEL : (r < .2 ? 1 : r < .7 ? 2 : 3);       // casillas normales: 20 % / 50 % / 30 %
-        pick(s, cat, l, g);
+        pick(s, cat, l, g, df);
         if (df) s.card.d = 1;
       }
     } else if (!oca && mine && a == "buy" && s.ph == "roll" && p.pt[x] >= 100 && !p.w[x]) {
       p.pt[x] -= 100; s.m = p.n + " compra una pregunta de gajo"; s.d = 0;
       pick(s, WEDGE[x], 3, true); s.card.b = 1;
+    } else if (me == -1 && a == "addfq" && s.ph == "lobby" && typeof x == "string") {
+      const f = x.split("|").map(z => z.replace(/[\r\n]+/g, " ").trim());
+      if (f.length == 5 && f.every(z => z) && (s.fq || []).length < 25) { s.fq = (s.fq || []).concat([f[0].slice(0, 140) + "|" + f.slice(1).map(z => z.slice(0, 80)).join("|")]); }
+      else return getState(c, me, -1);
+    } else if (me == -1 && a == "delfq" && s.ph == "lobby") {
+      s.fq = (s.fq || []).filter((_, i) => i != +x);
     } else if ((mine || me == -1) && a == "ready" && s.ph == "ann") {
       s.ph = "card";
-      if (isQ(k.c)) k.dl = Date.now() + (k.c == "mas" ? TQ_MAS : TQ[k.l]) * 1000;   // tiempo límite en las de opciones
+      if (isQ(k.c)) { k.dl = Date.now() + (k.c == "mas" ? TQ_MAS : TQ[k.l]) * 1000; k.t0 = Date.now(); }   // tiempo límite en las de opciones
     } else if (mine && a == "reveal" && s.ph == "card" && !isQ(k.c) && !k.rv) {
       k.rv = 1; k.dl = Date.now() + TIME[k.c] * 1000;
-    } else if (mine && a == "fifty" && s.ph == "card" && isT(k.c) && !k.x && (p.cm || 0) > 0) {
+    } else if (mine && a == "fifty" && s.ph == "card" && (isT(k.c) || k.c == "fam") && !k.x && (p.cm || 0) > 0) {
       p.cm--;                                                            // comodín 50/50: quita dos opciones incorrectas
       const wr = []; k.o.forEach((j, pos) => { if (j != 0) wr.push(pos); });
       k.x = wr.sort(() => Math.random() - .5).slice(0, 2);
     } else if (me == -1 && a == "skip" && (s.ph == "ann" || s.ph == "card") && k) {
       if (k.x) p.cm = (p.cm || 0) + 1;                                   // si ya habían gastado el comodín, se les devuelve
-      pick(s, k.c, k.l, !!k.w);                                          // la pantalla central cambia la pregunta (por repetida, mala…)
+      pick(s, k.c == "fam" ? "geo" : k.c, k.l, !!k.w);                       // la pantalla central cambia la pregunta (por repetida, mala…)
     } else if (me == -1 && a == "rematch" && s.ph == "end") {
       s.t.forEach(t => { t.p = 0; t.w = [0, 0, 0, 0, 0, 0]; t.pt = [0, 0, 0, 0, 0, 0]; t.cm = 1; t.sk = 0; });
+      s.st = newStats(s.n); s.sm = { f: null, m: null }; s.u = s.u.filter(x => x.indexOf("fam-") != 0);
       s.cur = (s.cur + 1) % s.n; s.ph = "roll"; s.m = "¡Revancha! Mismas preguntas sin repetir."; s.card = null; s.r = null; s.d = 0; s.win = null; s.rk = null; s.sp = null; s.mv = null;
       if (s.u.length > 150) s.u = s.u.slice(-150);
     } else if (a == "timeout" && s.ph == "card" && isQ(k.c) && Date.now() >= k.dl - 400) {
       s.r = { ok: false }; p.sk = 0;
+      rec(s, s.cur, k, false, 0);
       const b = oca ? ocaFail(s, p, k) : 0, lost = loseWedge(p, k);
       s.m = "⏰ ¡Tiempo! " + p.n + " no responde a tiempo" + (b ? " y retrocede " + b + (b == 1 ? " casilla" : " casillas") : "") + (lost ? " y pierde el gajo " + lost : "") + ". Pasa el turno.";
       s.ph = "res";
@@ -226,10 +261,11 @@ function act(c, me, a, x) {
         else if (wi >= 0) gain = "¡Bien! (ya tenéis ese gajo: no suma puntos)";
       }
       let rc = 0;
-      if (ok) {                                                          // racha: cada 3 aciertos seguidos → un comodín 50/50 más
+      if (ok) {                                                          // racha: cada 4 aciertos seguidos → un comodín 50/50 más
         p.sk = (p.sk || 0) + 1;
-        if (p.sk % 3 == 0) { p.cm = (p.cm || 0) + 1; rc = p.sk; }
+        if (p.sk % RACHA == 0) { if ((p.cm || 0) < CM_MAX) { p.cm = (p.cm || 0) + 1; rc = p.sk; } else rc = -p.sk; }   // rc negativo: racha cumplida pero ya tienen el máximo
       } else p.sk = 0;
+      rec(s, s.cur, k, ok, (ok && k.t0) ? Date.now() - k.t0 : 0);
       const b = (!ok && oca) ? ocaFail(s, p, k) : 0;
       const lost = (!ok && !oca) ? loseWedge(p, k) : "";
       const bk = (b ? " y retrocede " + b + (b == 1 ? " casilla" : " casillas") : "") + (lost ? " y pierde el gajo " + lost : "");
