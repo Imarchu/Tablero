@@ -123,6 +123,8 @@ main.w #sk{position:fixed;right:10px;top:36px;width:auto;z-index:5;margin:0}
 .tkg{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px 0}
 .tkc{font-size:26px;padding:6px 0;border-radius:12px;border:3px solid transparent;background:rgba(255,255,255,.18);cursor:pointer}.tkc.sel{border-color:#fde047;background:rgba(253,224,71,.35)}.tkc:disabled{opacity:.22;cursor:not-allowed}
 .rl h4{margin:14px 0 4px;font-size:1.05em}.rl p{margin:4px 0}.rl ul{margin:4px 0 4px 20px;padding:0}.rl li{margin:4px 0}
+.fqr{font-size:14px;margin:6px 0;display:flex;gap:8px;align-items:center}.fqr span{flex:1}.fqx{width:auto;padding:2px 10px;background:#ef4444;color:#fff;border-radius:8px;font-size:14px;margin:0}
+.st{margin:10px auto;max-width:900px;text-align:left}.st li{margin:7px 0;list-style:none;font-size:clamp(14px,calc(var(--u)*1.8),24px)}.st ul{padding:0;margin:6px 0}
 label.lb{font-size:13px;opacity:.85;display:block;margin-top:8px}
 </style></head><body><main></main>
 <script>
@@ -132,8 +134,8 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",
 // emoji, nombre, color de fondo, color de texto
 const CAT={geo:["🌍","Geografía e historia","#3b82f6","#fff"],cie:["🔬","Ciencia y naturaleza","#22c55e","#fff"],art:["🎨","Arte y literatura","#a855f7","#fff"],
  cin:["🎬","Cine y televisión","#f97316","#fff"],mus:["🎵","Música","#ec4899","#fff"],dep:["⚽","Deportes y ocio","#eab308","#1f2937"],
- emo:["😎","Adivina con emojis","#b45309","#fff"],mas:["⚖️","Más o menos","#64748b","#fff"],mim:["🎭","Mímica y gestos","#06b6d4","#fff"],dib:["✏️","Dibujo","#84cc16","#1f2937"],pro:["🚫","Palabras prohibidas","#ef4444","#fff"],rap:["⚡","Preguntas rápidas","#6366f1","#fff"]};
-const WEDGE=["geo","cie","art","cin","mus","dep"],isT=c=>WEDGE.indexOf(c)>=0,isQ=c=>isT(c)||c=="mas",isF=c=>c=="rap"||c=="emo",isP=c=>c=="mim"||c=="dib"||c=="pro";
+ emo:["😎","Adivina con emojis","#b45309","#fff"],mas:["⚖️","Más o menos","#64748b","#fff"],mim:["🎭","Mímica y gestos","#06b6d4","#fff"],dib:["✏️","Dibujo","#84cc16","#1f2937"],pro:["🚫","Palabras prohibidas","#ef4444","#fff"],rap:["⚡","Preguntas rápidas","#6366f1","#fff"],fam:["👨‍👩‍👧","Recuerdos de la familia","#f97316","#fff"]};
+const WEDGE=["geo","cie","art","cin","mus","dep"],isT=c=>WEDGE.indexOf(c)>=0,isQ=c=>isT(c)||c=="mas"||c=="fam",isF=c=>c=="rap"||c=="emo",isP=c=>c=="mim"||c=="dib"||c=="pro";
 const NG=["emo","cin","mus","mim","dep","geo","pro","cie","art","mas","dib","dep","rap","cin","mus","geo","cie","art"];
 const cellCat=i=>i%4==2?WEDGE[(i-2)/4]:NG[i-Math.floor((i+1)/4)];
 const COL=["#f43f5e","#38bdf8","#4ade80","#facc15","#c084fc","#fb923c"],DICE=["⚀","⚁","⚂","⚃","⚄","⚅"];
@@ -149,6 +151,7 @@ const RULES_G=`<div class=rl>
 <h4>❓ Tipos de pregunta</h4><ul>
 <li><b>Test</b> (geografía, ciencia, arte, cine, música y deportes): se lee en la pantalla y se responde en el móvil con el color o la forma. Hay 3 niveles de dificultad (★ ★★ ★★★) y tiempo límite de 25 a 45 segundos.</li>
 <li><b>Más o menos:</b> dos opciones, ¿cuál es más grande, antiguo, alto…?</li>
+<li><b>👨‍👩‍👧 Recuerdos de la familia:</b> si el anfitrión ha escrito preguntas propias, salen mezcladas en casillas normales, como un test. No dan puntos ni gajos, pero cuentan para la racha.</li>
 <li><b>Dinámicas</b> (mímica, dibujo, palabras prohibidas, preguntas rápidas y emojis): el juego elige quién del equipo actúa y <b>solo esa persona ve la palabra</b>; sus compañeros adivinan. Los <b>otros equipos</b> también ven la palabra o la respuesta para comprobar si aciertan.</li></ul>
 <h4>⭐ Gajos y puntos</h4><ul>
 <li>Acertar un test da <b>puntos</b> en esa categoría: 25, 50 o 75 según el nivel.</li>
@@ -156,7 +159,7 @@ const RULES_G=`<div class=rl>
 <li><b>Tienda 🛒:</b> con <b>100 puntos</b> en una categoría puedes comprar su pregunta de gajo sin caer en la casilla. Se gastan los 100 puntos y toda la mesa lo ve.</li>
 <li><b>Con el gajo ya no sumas puntos</b> en esa categoría.</li>
 <li><b>🛡️ Defensa:</b> si caes en la casilla dorada de un gajo que ya tienes, te toca una pregunta de nivel 2. Si la fallas, <b>pierdes el gajo</b> y sus puntos (y vuelves a poder sumar y comprarlo).</li></ul>
-<h4>🃏 Comodín y racha</h4><p>Cada equipo empieza con un <b>comodín 50/50</b>: en un test quita dos opciones incorrectas. Cada <b>3 aciertos seguidos 🔥</b> ganáis otro.</p>
+<h4>🃏 Comodín y racha</h4><p>Cada equipo empieza con un <b>comodín 50/50</b>: en un test quita dos opciones incorrectas. Cada <b>4 aciertos seguidos 🔥</b> ganáis otro (se guardan como máximo 2).</p>
 <h4>🏆 Final</h4><p>Gana el primero que consigue los gajos. Sale el podio y podéis pedir <b>revancha</b>.</p></div>`;
 const RULES_O=`<div class=rl>
 <h4>🎯 Objetivo</h4><p>Ser el primer equipo en llegar a la <b>meta 🏁</b> al final del camino.</p>
@@ -171,9 +174,9 @@ const RULES_O=`<div class=rl>
 <li>💀 <b>Calavera:</b> retrocedes 8 casillas y pasa el turno.</li></ul>
 <h4>🏁 La meta</h4><p>Al llegar hay que acertar una <b>pregunta final</b> difícil. Si fallas, retrocedes 3 casillas y lo intentas en otro turno.</p>
 <h4>❓ Tipos de pregunta</h4><ul>
-<li><b>Test</b> (geografía, ciencia, arte, cine, música, deportes) y <b>Más o menos</b>: se leen en la pantalla y se responde en el móvil con el color o la forma. Tiempo límite de 25 a 45 segundos.</li>
+<li><b>Test</b> (geografía, ciencia, arte, cine, música, deportes), <b>Más o menos</b> y las <b>👨‍👩‍👧 preguntas de la familia</b> (si el anfitrión ha escrito alguna): se leen en la pantalla y se responde en el móvil con el color o la forma. Tiempo límite de 25 a 45 segundos.</li>
 <li><b>Dinámicas</b> (mímica, dibujo, palabras prohibidas, preguntas rápidas y emojis): el juego elige quién actúa y <b>solo esa persona ve la palabra</b>. Los <b>otros equipos</b> también ven la palabra o la respuesta para comprobar si aciertan.</li></ul>
-<h4>🃏 Comodín y racha</h4><p>Cada equipo empieza con un <b>comodín 50/50</b>: en un test quita dos opciones incorrectas. Cada <b>3 aciertos seguidos 🔥</b> ganáis otro.</p>
+<h4>🃏 Comodín y racha</h4><p>Cada equipo empieza con un <b>comodín 50/50</b>: en un test quita dos opciones incorrectas. Cada <b>4 aciertos seguidos 🔥</b> ganáis otro (se guardan como máximo 2).</p>
 <h4>🏆 Final</h4><p>Gana el primero que acierta la pregunta final en la meta. Sale el podio y podéis pedir <b>revancha</b>.</p></div>`;
 const rules=m=>m=="oca"?RULES_O:RULES_G;
 var shown=[],anim=[],moveLock=false,lbOpen=true,myTok="";
@@ -271,7 +274,7 @@ function cardH(s){const c=s.card,t=s.t[s.cur];
  h+=`<div class=sub>🎯 ${esc(c.pf||"Un jugador")} actúa. ${c.c=="mim"?"Sin hablar: ¡mímica!":c.c=="dib"?"Dibuja en papel, sin letras ni números.":"Sus compañeros adivinan sin que diga las palabras prohibidas."}</div>`;
  if(c.c=="pro")h+=`<div class=sub>🚫 Palabras prohibidas</div><div class=fb>${c.fb.split(",").map(x=>`<span>${esc(x)}</span>`).join("")}</div>`;
  return h}
-const streakH=s=>s.r&&s.r.rc?`<div class=sub>🔥 ¡Racha de ${s.r.rc}! Ganáis un comodín 🃏</div>`:"";
+const streakH=s=>s.r&&s.r.rc>0?`<div class=sub>🔥 ¡Racha de ${s.r.rc}! Ganáis un comodín 🃏</div>`:s.r&&s.r.rc<0?`<div class=sub>🔥 ¡Racha de ${-s.r.rc}! Ya tenéis 2 comodines (el máximo)</div>`:"";
 function resH(s){const c=s.card;let h=`<div class="res ${s.r.ok?"good":"bad"}">${esc(s.m)}</div>${streakH(s)}`;
  if(isQ(c.c))h+=`<div class=qt>${esc(c.q)}</div>${optsH(c,true)}`;
  else h+=`<div class=sub>${isF(c.c)?"La respuesta era":"La palabra era"}</div><div class=huge>${esc(c.rw)}</div>`;
@@ -337,13 +340,31 @@ function podium(s){const r=s.rk,m=["🥇","🥈","🥉"],ht=s.t.length>=4?[120,9
 
 function rankH(s){const v=t=>isO(s)?t.p:sum(t)*100+tot(t),mx=Math.max(1,...s.t.map(v));
  return `<div class=huge>📊 Clasificación</div>`+s.rk.map((i,j)=>{const t=s.t[i];return `<div class=rw><span class=rp>${["🥇","🥈","🥉"][j]||(j+1)+"."}</span><div class=rt><div class=rb style="width:${Math.max(40,Math.round(v(t)/mx*100))}%;background:${COL[i]}">${tokOf(s,i)} ${esc(t.n)}</div></div><span class=rs>${isO(s)?"casilla "+t.p+"/"+s.goal:sum(t)+"/"+(s.goal||6)+" · "+tot(t)+" pts"}</span></div>`}).join("")+`<div class=sub>Ahora juega <b style="color:${COL[s.cur]}">${esc(s.t[s.cur].n)}</b></div>`}
+var fqd=["","","","",""],fqOpen=false;
+const fqPh=["Pregunta (ej: ¿En qué año se construyó la casa?)","Respuesta correcta","Respuesta incorrecta 1","Respuesta incorrecta 2","Respuesta incorrecta 3"];
+function famH(s){const L=s.fq||[];return `<details class=p id=fqb${fqOpen?" open":""}><summary>👨‍👩‍👧 Preguntas de la familia (opcional) · ${L.length}</summary><div class=sub>Escribid preguntas sobre vosotros: saldrán mezcladas en casillas normales y se responden en el móvil como un test.</div>`+
+ fqPh.map((p,i)=>`<input class=fqi data-i=${i} maxlength=${i?80:140} placeholder="${esc(p)}" value="${esc(fqd[i])}">`).join("")+`<button class="btn alt" id=fqa>➕ Añadir pregunta</button>`+
+ L.map((q,i)=>{const a=q.split("|");return `<div class=fqr><span>• ${esc(a[0])} → <b>${esc(a[1])}</b></span><button class=fqx data-i=${i}>✕</button></div>`}).join("")+`</details>`}
+function famWire(af){const b=$("#fqb");if(!b)return;b.ontoggle=()=>{fqOpen=b.open};
+ b.querySelectorAll(".fqi").forEach(e=>e.oninput=()=>{fqd[+e.dataset.i]=e.value});
+ if(af>=0){const e=b.querySelector('.fqi[data-i="'+af+'"]');if(e){e.focus();try{e.setSelectionRange(e.value.length,e.value.length)}catch(x){}}}
+ on("#fqa",()=>{const f=fqd.map(z=>z.replace(/\|/g,"/").trim());if(f.some(z=>!z)){alert("Rellena la pregunta y las cuatro respuestas.");return}fqd=["","","","",""];fqOpen=true;go("addfq",f.join("|"))});
+ b.querySelectorAll(".fqx").forEach(e=>e.onclick=()=>{fqOpen=true;go("delfq",+e.dataset.i)})}
+function statsH(s){const st=s.st;if(!st||!st.t)return"";const T=s.t,L=[],nm=i=>tokOf(s,i)+" <b>"+esc(T[i].n)+"</b>";
+ let bi=0;st.t.forEach((e,i)=>{if((e.b||0)>(st.t[bi].b||0))bi=i});if(st.t[bi]&&st.t[bi].b>=2)L.push(`🔥 <b>Mejor racha:</b> ${nm(bi)} con ${st.t[bi].b} aciertos seguidos`);
+ if(st.f)L.push(`⚡ <b>Respuesta más rápida:</b> ${nm(st.f.t)} en ${(st.f.ms/1000).toFixed(1).replace(".",",")} s ${CAT[st.f.c]?CAT[st.f.c][0]:""}`);
+ let ai=-1,ar=-1;st.t.forEach((e,i)=>{if(e.n>=3&&e.k/e.n>ar){ar=e.k/e.n;ai=i}});if(ai>=0)L.push(`🎯 <b>Más acierto:</b> ${nm(ai)}, ${st.t[ai].k} de ${st.t[ai].n} (${Math.round(ar*100)} %)`);
+ T.forEach((t,i)=>{const e=st.t[i];let b=null;Object.keys(e.c).forEach(k=>{const o=e.c[k][0],n=e.c[k][1];if(n>=2&&(!b||o/n>b.r||(o/n==b.r&&o>b.o)))b={k,o,n,r:o/n}});if(b&&CAT[b.k])L.push(`💪 ${nm(i)}: su fuerte, ${CAT[b.k][0]} ${CAT[b.k][1]} (${b.o}/${b.n})`)});
+ if(st.m&&st.m.q)L.push(`💥 <b>La pregunta que se escapó:</b> ${esc(st.m.q)} → <b>${esc(st.m.a)}</b>`);
+ return L.length?`<div class="p st"><h3>📈 Curiosidades de la partida</h3><ul>${L.map(x=>"<li>"+x+"</li>").join("")}</ul></div>`:""}
 function host(){const s=S;M.className=s.ph=="lobby"?"":"w";syncShown(s);
- if(s.ph=="lobby"){const j=s.t.filter(t=>t.j).length;
+ if(s.ph=="lobby"){const j=s.t.filter(t=>t.j).length,ae=document.activeElement,af=ae&&ae.classList&&ae.classList.contains("fqi")?+ae.dataset.i:-1;
   M.innerHTML=`<h2>Entrad desde cada móvil en esta misma dirección y escribid el código:</h2><div class=big>${code}</div>
   <div class=p>${s.t.map((t,i)=>`<div><span class=tkb style="--tc:${COL[i]}">${t.j?tokOf(s,i):""}</span> ${t.j?`<b>${esc(t.n)}</b> · ${esc(t.mb.join(", ")||"sin participantes")}`:"<i>esperando equipo…</i>"}</div>`).join("")}</div>
+  ${famH(s)}
   <button class=btn id=st ${j<1?"disabled":""}>Empezar con ${j} equipo${j==1?"":"s"}</button>
-  <div class=sub>Modo: <b>${s.mode=="oca"?"🪿 La Oca · "+s.goal+" casillas":"🧩 Clásico · "+s.goal+" gajos"}</b></div><details class=p><summary>📖 Cómo se juega</summary>${rules(s.mode)}</details>`;on("#st",()=>go("start"));return}
- if(s.ph=="end"){M.innerHTML=podium(s)+`<button class=btn id=rm>🔁 Revancha (mismos equipos, preguntas nuevas)</button><button class="btn alt" onclick="home()">Nueva partida</button>`;on("#rm",()=>go("rematch"));return}
+  <div class=sub>Modo: <b>${s.mode=="oca"?"🪿 La Oca · "+s.goal+" casillas":"🧩 Clásico · "+s.goal+" gajos"}</b></div><details class=p><summary>📖 Cómo se juega</summary>${rules(s.mode)}</details>`;on("#st",()=>go("start"));famWire(af);return}
+ if(s.ph=="end"){M.innerHTML=podium(s)+statsH(s)+`<button class=btn id=rm>🔁 Revancha (mismos equipos, preguntas nuevas)</button><button class="btn alt" onclick="home()">Nueva partida</button>`;on("#rm",()=>go("rematch"));return}
  if((s.ph=="ann"||s.ph=="spc")&&prevPh=="roll"&&s.d&&animFor!=s.v){animFor=s.v;prevPh=s.ph;moveLock=true;setTimeout(()=>{moveLock=false},4500);   // el dado gira antes del anuncio
   const s2=Object.assign({},s,{ph:"roll",d:0,m:"🎲 ¡Tirando el dado!"});
   M.innerHTML=`<div class=g><div>${board(s2)}</div><div class="side${s.t.length>=4?" many":""}${s.t.length>=5?" many5":""}">${stage(s2)}${score(s)}</div></div>`;
@@ -360,7 +381,7 @@ function team(){const s=S,t=s.t[me],my=s.cur==me,c=s.card;M.className="";
   spin($("#dd"),s.d,()=>{const q=$(".sub");if(q)q.textContent="Moviendo la ficha…";setTimeout(()=>{if(S&&(S.ph=="ann"||S.ph=="spc")&&R=="team")team()},w)},14);return}}
  let h=`<div class=hd><span class=tkb style="--tc:${COL[me]}">${tokOf(s,me)}</span><b>${esc(t.n)}</b> <span>${isO(s)?"🏁 "+t.p+"/"+s.goal:sum(t)+"/"+(s.goal||6)}</span> <span title="comodines">🃏${t.cm||0}</span>${t.sk>0?` <span title="racha">🔥${t.sk}</span>`:""}</div>${isO(s)?"":wedges(t)}<div class=p>`;
  if(s.ph=="lobby")h+=`Esperando a que empiece la partida…<br><small>${esc(t.mb.join(", "))}</small>`;
- else if(s.ph=="end")h+=`🏆 Gana ${esc(s.win)}<br>Vosotros: ${s.rk.indexOf(me)+1}.º puesto`;
+ else if(s.ph=="end")h+=`🏆 Gana ${esc(s.win)}<br>Vosotros: ${s.rk.indexOf(me)+1}.º puesto`+statsH(s);
  else if(s.ph=="rank")h+="📊 Clasificación en la pantalla central<br><b>Vais "+(s.rk.indexOf(me)+1)+".º</b><br>"+(my?"¡Ahora os toca a vosotros!<button class=btn id=gx>Continuar ▶</button>":"Ahora juega <b>"+esc(s.t[s.cur].n)+"</b>");
  else if(!my){h+=`Turno de <b>${esc(s.t[s.cur].n)}</b><br>${esc(s.m)}<br>${s.ph=="card"?"👀 Mirad la pantalla central":""}`;
   if(s.ph=="card"&&s.pv&&s.pv.o&&s.pv.a!=null)h+=`<div class=sub style="margin-top:10px">❓ ${esc(c.q||"")}</div><div class=sub>🤫 La respuesta correcta es:</div><div class=word>${esc(s.pv.a)}</div><div class=sub>No se la digáis: solo para comprobar si aciertan</div>`;
@@ -369,7 +390,7 @@ function team(){const s=S,t=s.t[me],my=s.cur==me,c=s.card;M.className="";
  else if(s.ph=="ann"){const k=CAT[c.c],pv=isP(c.c);
   h+=`<div class=ann style="background:${k[2]};color:${k[3]}"><div class=bigemo style="font-size:70px">${k[0]}</div><div class=qt>${k[1]}</div><div>${c.b?"🛒 Compra de gajo · ":""}${"★".repeat(c.l)} ${LV[c.l]}${c.w?" · ⭐ GAJO":c.d?" · 🛡️ DEFIENDE TU GAJO":""}</div>${pv?`<div class=perf>🎯 Le toca a <b>${esc(c.pf||"alguien del equipo")}</b></div>`:""}</div><button class=btn id=rd>¡Listos!</button>`}
  else if(s.ph=="card"){
-  if(isQ(c.c))h+=`<div class="cl clock" data-dl=${c.dl} data-to=1></div>Mira la pantalla central y responde:<div class=tb>${OC.slice(0,c.o.length).map((o,j)=>c.o[j]==null?`<button disabled style="background:#475569;opacity:.25">✖</button>`:`<button data-x=${j} style="background:${o[0]};color:${o[1]}">${SH[j]}</button>`).join("")}</div>${isT(c.c)&&!c.f&&(t.cm||0)>0?`<button class="btn alt" id=ff>🃏 Comodín 50/50 (${t.cm})</button>`:""}`;
+  if(isQ(c.c))h+=`<div class="cl clock" data-dl=${c.dl} data-to=1></div>Mira la pantalla central y responde:<div class=tb>${OC.slice(0,c.o.length).map((o,j)=>c.o[j]==null?`<button disabled style="background:#475569;opacity:.25">✖</button>`:`<button data-x=${j} style="background:${o[0]};color:${o[1]}">${SH[j]}</button>`).join("")}</div>${(isT(c.c)||c.c=="fam")&&!c.f&&(t.cm||0)>0?`<button class="btn alt" id=ff>🃏 Comodín 50/50 (${t.cm})</button>`:""}`;
   else if(!c.rv)h+=`<div class=qt>${CAT[c.c][0]} ${CAT[c.c][1]}</div><p>${c.pf?`Le toca a <b>${esc(c.pf)}</b>. Pásale el móvil y que nadie más mire.`:"Pulsa para empezar."}</p><button class=btn id=rv>👀 Ver y empezar</button>`;
   else{h+=`<div class="cl clock" data-dl=${c.dl}></div>`;
    if(isF(c.c))h+=`<div class=qt>${esc(c.q)}</div>`+(ans?`Respuesta: <div class=word>${esc(S.pv.a)}</div>`:`<button class="btn alt" id=sa>Mostrar respuesta</button>`);
