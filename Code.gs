@@ -19,7 +19,8 @@ const TOK = ["🐶", "🐱", "🦊", "🐼", "🦁", "🐸", "🐙", "🦄", "�
 // MODO OCA: casillas del camino según la duración elegida (corta / normal / larga)
 const CATN = { geo: "🌍", cie: "🔬", art: "🎨", cin: "🎬", mus: "🎵", dep: "⚽" };
 const RACHA = 4, CM_MAX = 2;             // comodín: cada 4 aciertos seguidos se gana otro, y como mucho se guardan 2
-const FAM_PROB = 0.25;                    // probabilidad de que una casilla normal saque una pregunta de la familia (si las hay)
+const FAM_PROB = 0.25;
+const FQ_TEAM = 5, FQ_MAX = 60;           // preguntas de la familia: máximo por equipo (desde el móvil) y en total (incluye las del lote cargado)                    // probabilidad de que una casilla normal saque una pregunta de la familia (si las hay)
 const DEF_LEVEL = 2;                    // nivel de la pregunta al caer en TU casilla de gajo ya conseguido: si fallas, pierdes ese gajo
 const OCA_LEN = { 3: 45, 4: 63, 6: 90 };
 const OCA_CATS = ["geo", "cin", "mim", "cie", "mus", "pro", "art", "dep", "mas", "dib", "emo", "rap"];   // categorías que se repiten a lo largo del camino
@@ -99,7 +100,7 @@ function createRoom(n, goal, mode) {
   const L = "ABCDEFGHJKLMNPQRSTUVWXYZ";
   const c = Array.from({ length: 4 }, () => L[Math.floor(Math.random() * L.length)]).join("");
   save(c, {
-    n: n, goal: goal, mode: mode, cur: 0, ph: "lobby", m: "", u: [], fq: [], st: newStats(n), sm: { f: null, m: null },
+    n: n, goal: goal, mode: mode, cur: 0, ph: "lobby", m: "", u: [], fq: [], fqa: [], lote: "", st: newStats(n), sm: { f: null, m: null },
     t: Array.from({ length: n }, () => ({ n: "", mb: [], k: "", j: 0, p: 0, w: [0, 0, 0, 0, 0, 0], pt: [0, 0, 0, 0, 0, 0], cm: 1, sk: 0 }))
   });
   return c;
@@ -148,7 +149,7 @@ function getState(c, me, v) {
     else if (me >= 0 && me != s.cur && k.rv && (isP(k.c) || isF(k.c)))      // los OTROS equipos ven la palabra/respuesta para poder comprobar si se acierta (nunca la pantalla central ni el equipo que juega)
       pv = isF(k.c) ? { o: 1, a: it.split("|")[1] } : { o: 1, w: k.c == "pro" ? it.split(":")[0] : it, f: k.c == "pro" ? it.split(":")[1] : "" };
   }
-  return { v: s.v, now: Date.now(), goal: s.goal || 6, mode: s.mode || "gajos", sp: s.sp || null, mv: s.mv || null, mvt: s.mvt, ph: s.ph, cur: s.cur, m: s.m, d: s.d, r: s.r, win: s.win, rk: s.rk, t: s.t, card: card, pv: pv, fqn: (s.fq || []).length, fq: (me == -1 && s.ph == "lobby") ? (s.fq || []) : null, st: s.ph == "end" && s.st ? { t: s.st, f: s.sm && s.sm.f, m: s.sm && s.sm.m } : null };
+  return { v: s.v, now: Date.now(), goal: s.goal || 6, mode: s.mode || "gajos", sp: s.sp || null, mv: s.mv || null, mvt: s.mvt, ph: s.ph, cur: s.cur, m: s.m, d: s.d, r: s.r, win: s.win, rk: s.rk, t: s.t, card: card, pv: pv, fqn: (s.fq || []).length, lote: s.lote || "", fqm: (me >= 0 && s.ph == "lobby") ? (s.fq || []).map((q, i) => (s.fqa || [])[i] === me ? { i: i, q: q } : null).filter(Boolean) : null, st: s.ph == "end" && s.st ? { t: s.st, f: s.sm && s.sm.f, m: s.sm && s.sm.m } : null };
 }
 
 // Saca una carta sin repetir dentro de la partida (s.u guarda las ya usadas)
@@ -200,6 +201,7 @@ function act(c, me, a, x) {
     const s = load(c); if (!s) return null;
     const p = s.t[s.cur], mine = me == s.cur, k = s.card, oca = s.mode == "oca";
     if (a == "start" && s.ph == "lobby") {
+      if (s.lote && typeof onFamQ === "function") (s.fq || []).forEach((q, i) => { if ((s.fqa || [])[i] >= 0) onFamQ(s.lote, q); });   // las preguntas nuevas se guardan en el lote para otras partidas
       s.t = s.t.filter(t => t.j); if (s.t.length < 1) return getState(c, me, -1);   // vale con un solo equipo (modo prueba)
       s.n = s.t.length; s.ph = "roll"; s.m = "¡Empieza el juego!";
     } else if (mine && a == "roll" && s.ph == "roll") {
@@ -222,12 +224,15 @@ function act(c, me, a, x) {
     } else if (!oca && mine && a == "buy" && s.ph == "roll" && p.pt[x] >= 100 && !p.w[x]) {
       p.pt[x] -= 100; s.m = p.n + " compra una pregunta de gajo"; s.d = 0;
       pick(s, WEDGE[x], 3, true); s.card.b = 1;
-    } else if (me == -1 && a == "addfq" && s.ph == "lobby" && typeof x == "string") {
+    } else if (me >= 0 && me < s.t.length && a == "addfq" && s.ph == "lobby" && typeof x == "string") {   // cada equipo (o la pantalla central) añade las suyas
       const f = x.split("|").map(z => z.replace(/[\r\n]+/g, " ").trim());
-      if (f.length == 5 && f.every(z => z) && (s.fq || []).length < 25) { s.fq = (s.fq || []).concat([f[0].slice(0, 140) + "|" + f.slice(1).map(z => z.slice(0, 80)).join("|")]); }
+      s.fqa = s.fqa || s.fq.map(() => -1);
+      if (f.length == 5 && f.every(z => z) && s.fq.length < FQ_MAX && s.fqa.filter(z => z == me).length < FQ_TEAM) { s.fq = s.fq.concat([f[0].slice(0, 140) + "|" + f.slice(1).map(z => z.slice(0, 80)).join("|")]); s.fqa = s.fqa.concat([me]); }
       else return getState(c, me, -1);
-    } else if (me == -1 && a == "delfq" && s.ph == "lobby") {
-      s.fq = (s.fq || []).filter((_, i) => i != +x);
+    } else if (me >= 0 && me < s.t.length && a == "delfq" && s.ph == "lobby") {                            // cada equipo solo borra las suyas (la central no ve ninguna: es sorpresa)
+      s.fqa = s.fqa || s.fq.map(() => -1);
+      if (s.fqa[+x] !== me) return getState(c, me, -1);
+      s.fq = s.fq.filter((_, i) => i != +x); s.fqa = s.fqa.filter((_, i) => i != +x);
     } else if ((mine || me == -1) && a == "ready" && s.ph == "ann") {
       s.ph = "card";
       if (isQ(k.c)) { k.dl = Date.now() + (k.c == "mas" ? TQ_MAS : TQ[k.l]) * 1000; k.t0 = Date.now(); }   // tiempo límite en las de opciones
@@ -286,6 +291,25 @@ function act(c, me, a, x) {
     } else return getState(c, me, -1);
     save(c, s);
     return getState(c, me, -1);
+  } finally { L.releaseLock(); }
+}
+
+// La pantalla central carga un lote de preguntas de la familia (items = "pregunta|correcta|inc1|inc2|inc3") y/o le pone nombre a la partida
+function loadFq(c, name, items) {
+  const L = LockService.getScriptLock(); L.waitLock(5000);
+  try {
+    const s = load(c); if (!s || s.ph != "lobby") return null;
+    s.fqa = s.fqa || s.fq.map(() => -1);
+    const keep = s.fq.map((_, i) => i).filter(i => s.fqa[i] >= 0);                 // se mantienen las que han escrito los equipos esta vez
+    s.fq = keep.map(i => s.fq[i]); s.fqa = keep.map(i => s.fqa[i]);
+    const seen = {}; s.fq.forEach(q => { seen[q.split("|")[0].toLowerCase()] = 1; });
+    (items || []).forEach(q => {
+      const f = String(q).split("|").map(z => z.trim());
+      if (f.length != 5 || !f.every(z => z) || seen[f[0].toLowerCase()] || s.fq.length >= FQ_MAX) return;
+      seen[f[0].toLowerCase()] = 1; s.fq.push(f[0].slice(0, 140) + "|" + f.slice(1).map(z => z.slice(0, 80)).join("|")); s.fqa.push(-2);
+    });
+    s.lote = String(name || "").trim().slice(0, 40);
+    save(c, s); return getState(c, -1, -1);
   } finally { L.releaseLock(); }
 }
 
