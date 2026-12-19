@@ -144,49 +144,48 @@ const COL=["#f43f5e","#38bdf8","#4ade80","#facc15","#c084fc","#fb923c"],DICE=["�
 const OC=[["#ef4444","#fff"],["#3b82f6","#fff"],["#eab308","#1f2937"],["#22c55e","#fff"]],SH=["▲","◆","●","■"];
 const LV=["","Fácil","Media","Difícil"];
 const RULES_G=`<div class=rl>
-<h4>🎯 Objetivo</h4><p>Ser el primer equipo en conseguir los <b>gajos</b> elegidos al crear la partida (3, 4 o 6).</p>
-<h4>📱 Cómo se juega</h4><p>Cada equipo tiene <b>un móvil</b> y su <b>ficha</b>. La pantalla central (tele u ordenador) enseña el tablero y las preguntas. En el móvil se tira el dado y se responde.</p>
+<h4>🎯 Objetivo</h4><p>Ser el primer equipo en conseguir todos los <b>gajos</b> (3, 4 o 6, según la partida).</p>
+<h4>📱 Cómo se juega</h4><p>Cada equipo tiene un móvil y una ficha. La pantalla central enseña el tablero y las preguntas; en el móvil se tira el dado y se responde.</p>
 <h4>🎲 Tu turno</h4><ul>
-<li>Tira el dado y tu ficha avanza. La pantalla anuncia la categoría de la casilla.</li>
+<li>Tira el dado y avanza.</li>
 <li><b>Aciertas</b> → vuelves a tirar.</li>
-<li><b>Fallas o se acaba el tiempo</b> → pasa el turno y se ve la clasificación.</li></ul>
-<h4>❓ Tipos de pregunta</h4><ul>
-<li><b>Test</b> (geografía, ciencia, arte, cine, música y deportes): se lee en la pantalla y se responde en el móvil con el color o la forma. Hay 3 niveles de dificultad (★ ★★ ★★★) y tiempo límite de 25 a 45 segundos.</li>
-<li><b>Más o menos:</b> dos opciones, ¿cuál es más grande, antiguo, alto…?</li>
-<li><b>👨‍👩‍👧 Recuerdos de la familia:</b> si los equipos han escrito preguntas sobre la familia (o se ha cargado un lote), salen mezcladas en casillas normales, como un test. No dan puntos ni gajos, pero cuentan para la racha. Y si <b>aciertas</b> una, ganas un <b>🚫 veto</b> (ver abajo).</li>
-<li><b>Dinámicas</b> (mímica, dibujo, palabras prohibidas, preguntas rápidas y emojis): el juego elige quién del equipo actúa y <b>solo esa persona ve la palabra</b>; sus compañeros adivinan. Los <b>otros equipos</b> también ven la palabra o la respuesta para comprobar si aciertan.</li></ul>
-<h4>⭐ Gajos y puntos</h4><ul>
-<li>Acertar un test da <b>puntos</b> en esa categoría: 25, 50 o 75 según el nivel.</li>
-<li><b>Casilla dorada</b> (borde dorado): pregunta difícil. Si aciertas, te llevas el <b>gajo</b> de esa categoría.</li>
-<li><b>Tienda 🛒:</b> con <b>100 puntos</b> en una categoría puedes comprar su pregunta de gajo sin caer en la casilla. Se gastan los 100 puntos y toda la mesa lo ve.</li>
-<li><b>Con el gajo ya no sumas puntos</b> en esa categoría.</li>
-<li><b>🛡️ Defensa:</b> si caes en la casilla dorada de un gajo que ya tienes, te toca una pregunta de nivel 2. Si la fallas, <b>pierdes el gajo</b> y sus puntos (y vuelves a poder sumar y comprarlo).</li></ul>
-<h4>🃏 Comodín y racha</h4><p>Cada equipo empieza con un <b>comodín 50/50</b>: en un test quita dos opciones incorrectas. Cada <b>4 aciertos seguidos 🔥</b> ganáis otro (se guardan como máximo 2).</p>
-<h4>⚔️ Duelo</h4><p>Al caer en una casilla normal de <b>una de las seis temáticas</b> (no las doradas ni las de mímica, dibujo…), <b>de vez en cuando</b> salta un duelo por el gajo de esa temática. Un cilindro tipo tragaperras <b>sortea el rival</b>: nunca se enfrentan dos equipos que ya tienen ese gajo. Solo contestan esos dos, a la vez desde el móvil, <b>como en una tanda de penaltis</b>: preguntas cada vez más difíciles hasta que uno falla y el otro acierta. El ganador se queda con el gajo: <b>si el otro lo tenía, se lo quita</b> (y si el que cayó ya lo tenía y gana, lo conserva). Después pasa el turno. <b>El último gajo nunca se gana en un duelo</b>: hay que conseguirlo en su casilla dorada.</p>
-<h4>⚡ Ronda de todos</h4><p>De vez en cuando, tras unos cuantos cambios de turno, <b>todos los equipos responden a la vez</b> una pregunta desde el móvil. Cuando todos pulsáis «Listos», sale la pregunta. Quien acierta gana 50, 30 o 15 puntos (1.º, 2.º y resto) en la categoría de la pregunta, y <b>el más rápido gana más</b>. Fallar no resta nada.</p>
-<h4>🎭 Pruebas de actuar</h4><p>El anfitrión puede desactivar mímica, dibujo y palabras prohibidas al crear la partida (esas casillas sacan un test).</p>
-<h4>🚫 Veto</h4><p>Solo si en la partida hay preguntas de la familia: acertar una da un <b>veto</b> (guardáis 1 como máximo). Se usa desde el móvil al inicio del turno de <b>cualquier otro equipo</b>: pierde ese turno. No se puede vetar al mismo equipo dos turnos seguidos.</p>
-<h4>🏆 Final</h4><p>Gana el primero que consigue los gajos. Sale el podio y podéis pedir <b>revancha</b>.</p></div>`;
+<li><b>Fallas o se acaba el tiempo</b> → pasa el turno.</li></ul>
+<h4>❓ Preguntas</h4><ul>
+<li><b>Test:</b> cuatro opciones y tres niveles (★ a ★★★), de 25 a 45 segundos.</li>
+<li><b>Más o menos:</b> dos opciones.</li>
+<li><b>👨‍👩‍👧 Familia:</b> recuerdos vuestros. No dan puntos ni gajos, pero cuentan para la racha y dan un veto.</li>
+<li><b>Mímica, dibujo, palabras prohibidas, rápidas y emojis:</b> solo ve la palabra quien actúa (lo elige el juego) y su equipo adivina.</li></ul>
+<h4>⭐ Gajos</h4><ul>
+<li>Acertar un test da <b>puntos</b> de esa categoría: 25, 50 o 75 según el nivel.</li>
+<li><b>Casilla dorada:</b> si aciertas su pregunta difícil, te llevas el <b>gajo</b>.</li>
+<li><b>Tienda 🛒:</b> con 100 puntos de una categoría compras su pregunta de gajo sin caer en la casilla.</li>
+<li><b>🛡️ Defensa:</b> si caes en la casilla dorada de un gajo que ya tienes y fallas, lo pierdes.</li></ul>
+<h4>🃏 Comodín 50/50</h4><p>Quita dos opciones incorrectas de un test. Empezáis con uno y ganáis otro cada 4 aciertos seguidos 🔥 (máximo 2).</p>
+<h4>⚔️ Duelo</h4><p>A veces, al caer en una casilla normal de una temática, hay un <b>duelo</b> contra otro equipo por el gajo de esa temática. Los dos responden a la vez, con preguntas cada vez más difíciles, hasta que uno falla y el otro acierta. <b>Gana el gajo quien acierta</b>: si el otro lo tenía, se lo quita. El último gajo no se gana en un duelo.</p>
+<h4>⚡ Ronda de todos</h4><p>De vez en cuando, todos los equipos responden a la vez. Cuando todos pulsáis «Listos», sale la pregunta. Quien acierta gana <b>50, 30 o 15 puntos</b>: más cuanto más rápido. Fallar no resta.</p>
+<h4>🚫 Veto</h4><p>Solo con preguntas de familia. Acertar una da un veto (máximo 1) para que <b>otro equipo pierda su turno</b>. No se puede vetar al mismo equipo dos turnos seguidos.</p>
+<h4>🎭 Pruebas de actuar</h4><p>Se pueden desactivar al crear la partida. Esas casillas sacan un test.</p>
+<h4>🏆 Final</h4><p>Gana el primero que consigue todos sus gajos. Después, podio y revancha.</p></div>`;
 const RULES_O=`<div class=rl>
-<h4>🎯 Objetivo</h4><p>Ser el primer equipo en llegar a la <b>meta 🏁</b> al final del camino.</p>
-<h4>📱 Cómo se juega</h4><p>Cada equipo tiene <b>un móvil</b> y su <b>ficha</b>. La pantalla central enseña el camino y las preguntas. En el móvil se tira el dado y se responde.</p>
+<h4>🎯 Objetivo</h4><p>Ser el primer equipo en llegar a la <b>meta 🏁</b> y acertar la pregunta final.</p>
+<h4>📱 Cómo se juega</h4><p>Cada equipo tiene un móvil y una ficha. La pantalla central enseña el camino y las preguntas; en el móvil se tira el dado y se responde.</p>
 <h4>🎲 Tu turno</h4><ul>
-<li>Tira el dado y tu ficha avanza casilla a casilla. Cada casilla es una categoría, y las preguntas se vuelven más difíciles según te acercas a la meta.</li>
-<li><b>Aciertas</b> → te quedas donde estás y <b>vuelves a tirar</b>.</li>
-<li><b>Fallas o se acaba el tiempo</b> → <b>retrocedes</b> 4, 3 o 2 casillas según el nivel (cuanto más fácil era la pregunta, más retrocedes) y pasa el turno.</li></ul>
+<li>Tira el dado y avanza. Las preguntas se hacen más difíciles según te acercas a la meta.</li>
+<li><b>Aciertas</b> → vuelves a tirar.</li>
+<li><b>Fallas o se acaba el tiempo</b> → retrocedes de 2 a 4 casillas (más cuanto más fácil era) y pasa el turno.</li></ul>
 <h4>✨ Casillas especiales</h4><ul>
 <li>🪿 <b>Oca:</b> saltas a la siguiente oca y vuelves a tirar.</li>
 <li>🎲 <b>Dados:</b> vuelves a tirar.</li>
 <li>💀 <b>Calavera:</b> retrocedes 8 casillas y pasa el turno.</li></ul>
-<h4>🏁 La meta</h4><p>Al llegar hay que acertar una <b>pregunta final</b> difícil. Si fallas, retrocedes 2 casillas y lo intentas en otro turno.</p>
-<h4>❓ Tipos de pregunta</h4><ul>
-<li><b>Test</b> (geografía, ciencia, arte, cine, música, deportes), <b>Más o menos</b> y las <b>👨‍👩‍👧 preguntas de la familia</b> (si las hay): se leen en la pantalla y se responde en el móvil con el color o la forma. Tiempo límite de 25 a 45 segundos.</li>
-<li><b>Dinámicas</b> (mímica, dibujo, palabras prohibidas, preguntas rápidas y emojis): el juego elige quién actúa y <b>solo esa persona ve la palabra</b>. Los <b>otros equipos</b> también ven la palabra o la respuesta para comprobar si aciertan.</li></ul>
-<h4>🃏 Comodín y racha</h4><p>Cada equipo empieza con un <b>comodín 50/50</b>: en un test quita dos opciones incorrectas. Cada <b>4 aciertos seguidos 🔥</b> ganáis otro (se guardan como máximo 2).</p>
-<h4>⚡ Ronda de todos</h4><p>De vez en cuando, tras unos cuantos cambios de turno, <b>todos los equipos responden a la vez</b> una pregunta desde el móvil. Cuando todos pulsáis «Listos», sale la pregunta. Quien acierta gana avanza 3, 2 o 1 casillas (1.º, 2.º y resto), y <b>el más rápido gana más</b>. Fallar no resta nada.</p>
-<h4>🎭 Pruebas de actuar</h4><p>El anfitrión puede desactivar mímica, dibujo y palabras prohibidas al crear la partida (esas casillas sacan un test).</p>
-<h4>🚫 Veto</h4><p>Solo si en la partida hay preguntas de la familia: acertar una da un <b>veto</b> (guardáis 1 como máximo). Se usa desde el móvil al inicio del turno de <b>cualquier otro equipo</b>: pierde ese turno. No se puede vetar al mismo equipo dos turnos seguidos.</p>
-<h4>🏆 Final</h4><p>Gana el primero que acierta la pregunta final en la meta. Sale el podio y podéis pedir <b>revancha</b>.</p></div>`;
+<h4>🏁 La meta</h4><p>Al llegar, hay que acertar una pregunta final difícil. Si fallas, retrocedes 2 casillas y lo intentas otro turno.</p>
+<h4>❓ Preguntas</h4><ul>
+<li><b>Test, Más o menos y 👨‍👩‍👧 Familia:</b> se leen en la pantalla y se responden en el móvil, de 25 a 45 segundos.</li>
+<li><b>Mímica, dibujo, palabras prohibidas, rápidas y emojis:</b> solo ve la palabra quien actúa (lo elige el juego) y su equipo adivina.</li></ul>
+<h4>🃏 Comodín 50/50</h4><p>Quita dos opciones incorrectas de un test. Empezáis con uno y ganáis otro cada 4 aciertos seguidos 🔥 (máximo 2).</p>
+<h4>⚡ Ronda de todos</h4><p>De vez en cuando, todos los equipos responden a la vez. Cuando todos pulsáis «Listos», sale la pregunta. Quien acierta <b>avanza 3, 2 o 1 casillas</b>: más cuanto más rápido. Fallar no resta.</p>
+<h4>🚫 Veto</h4><p>Solo con preguntas de familia. Acertar una da un veto (máximo 1) para que <b>otro equipo pierda su turno</b>. No se puede vetar al mismo equipo dos turnos seguidos.</p>
+<h4>🎭 Pruebas de actuar</h4><p>Se pueden desactivar al crear la partida. Esas casillas sacan un test.</p>
+<h4>🏆 Final</h4><p>Gana el primero que acierta la pregunta final. Después, podio y revancha.</p></div>`;
 const rules=m=>m=="oca"?RULES_O:RULES_G;
 var shown=[],anim=[],moveLock=false,lbOpen=true,myTok="";
 let R,code,me=-1,S,lastV=-1,tp,off=0,ans=false,autoV=-1,busy=false,prevPh="",prevPhT="",animFor=-1,animForT=-1,toV=-1,gxV=-1,atV=-1,alV=-1,dtV=-1,dnV=-1;
