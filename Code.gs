@@ -86,7 +86,7 @@ const bkCache = {};
 const bk = (c, l) => {
   if (!bkCache[c]) {
     const seen = {};
-    bkCache[c] = [1, 2, 3].map(L => bk0(c, L).concat((typeof EXTRA8 !== "undefined" && EXTRA8[c] && EXTRA8[c][L - 1]) || [], (typeof EXTRA9 !== "undefined" && EXTRA9[c] && EXTRA9[c][L - 1]) || []).filter(x => { const k = normQ(c, x); if (seen[k]) return false; seen[k] = 1; return true; }));
+    bkCache[c] = [1, 2, 3].map(L => bk0(c, L).concat((typeof EXTRA8 !== "undefined" && EXTRA8[c] && EXTRA8[c][L - 1]) || [], (typeof EXTRA9 !== "undefined" && EXTRA9[c] && EXTRA9[c][L - 1]) || [], (typeof EXTRA10 !== "undefined" && EXTRA10[c] && EXTRA10[c][L - 1]) || []).filter(x => { const k = normQ(c, x); if (seen[k]) return false; seen[k] = 1; return true; }));
   }
   return bkCache[c][l - 1];
 };
