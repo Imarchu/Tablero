@@ -21,6 +21,17 @@ const CATN = { geo: "🌍", cie: "🔬", art: "🎨", cin: "🎬", mus: "🎵", 
 const RACHA = 4, CM_MAX = 2;             // comodín: cada 4 aciertos seguidos se gana otro, y como mucho se guardan 2
 const FAM_PROB = 0.25;
 const FQ_TEAM = 5, FQ_MAX = 60;           // preguntas de la familia: máximo por equipo (desde el móvil) y en total (incluye las del lote cargado)                    // probabilidad de que una casilla normal saque una pregunta de la familia (si las hay)
+// VETO: quien acierta una pregunta de la familia gana un veto (máximo 1). Se usa al inicio del turno de un equipo que va ganando: pierde ese turno.
+// No se puede vetar al mismo equipo dos turnos seguidos.
+function isLeader(s, i) {
+  if (s.n < 2) return false;
+  if (s.mode == "oca") { const mx = Math.max.apply(null, s.t.map(t => t.p)); return s.t[i].p == mx && mx > 0; }
+  const w = t => t.w.reduce((a, b) => a + b, 0), mx = Math.max.apply(null, s.t.map(w)), wi = w(s.t[i]);
+  return wi > 0 && (wi == mx || wi >= (s.goal || 6) - 1);
+}
+function canVeto(s, me) {
+  return me >= 0 && me < s.t.length && me != s.cur && s.ph == "roll" && (s.t[me].vt || 0) > 0 && isLeader(s, s.cur) && s.lv !== s.cur;
+}
 const DEF_LEVEL = 2;                    // nivel de la pregunta al caer en TU casilla de gajo ya conseguido: si fallas, pierdes ese gajo
 const OCA_LEN = { 3: 45, 4: 63, 6: 90 };
 const OCA_CATS = ["geo", "cin", "mim", "cie", "mus", "pro", "art", "dep", "mas", "dib", "emo", "rap"];   // categorías que se repiten a lo largo del camino
@@ -101,7 +112,7 @@ function createRoom(n, goal, mode) {
   const c = Array.from({ length: 4 }, () => L[Math.floor(Math.random() * L.length)]).join("");
   save(c, {
     n: n, goal: goal, mode: mode, cur: 0, ph: "lobby", m: "", u: [], fq: [], fqa: [], lote: "", st: newStats(n), sm: { f: null, m: null },
-    t: Array.from({ length: n }, () => ({ n: "", mb: [], k: "", j: 0, p: 0, w: [0, 0, 0, 0, 0, 0], pt: [0, 0, 0, 0, 0, 0], cm: 1, sk: 0 }))
+    t: Array.from({ length: n }, () => ({ n: "", mb: [], k: "", j: 0, p: 0, w: [0, 0, 0, 0, 0, 0], pt: [0, 0, 0, 0, 0, 0], cm: 1, sk: 0, vt: 0 }))
   });
   return c;
 }
@@ -149,7 +160,7 @@ function getState(c, me, v) {
     else if (me >= 0 && me != s.cur && k.rv && (isP(k.c) || isF(k.c)))      // los OTROS equipos ven la palabra/respuesta para poder comprobar si se acierta (nunca la pantalla central ni el equipo que juega)
       pv = isF(k.c) ? { o: 1, a: it.split("|")[1] } : { o: 1, w: k.c == "pro" ? it.split(":")[0] : it, f: k.c == "pro" ? it.split(":")[1] : "" };
   }
-  return { v: s.v, now: Date.now(), goal: s.goal || 6, mode: s.mode || "gajos", sp: s.sp || null, mv: s.mv || null, mvt: s.mvt, ph: s.ph, cur: s.cur, m: s.m, d: s.d, r: s.r, win: s.win, rk: s.rk, t: s.t, card: card, pv: pv, fqn: (s.fq || []).length, lote: s.lote || "", fqm: (me >= 0 && s.ph == "lobby") ? (s.fq || []).map((q, i) => (s.fqa || [])[i] === me ? { i: i, q: q } : null).filter(Boolean) : null, st: s.ph == "end" && s.st ? { t: s.st, f: s.sm && s.sm.f, m: s.sm && s.sm.m } : null };
+  return { v: s.v, now: Date.now(), goal: s.goal || 6, mode: s.mode || "gajos", sp: s.sp || null, mv: s.mv || null, mvt: s.mvt, ph: s.ph, cur: s.cur, m: s.m, d: s.d, r: s.r, win: s.win, rk: s.rk, t: s.t, card: card, pv: pv, vk: canVeto(s, me) ? 1 : 0, vet: s.ph == "vet" ? (s.vet || null) : null, fqn: (s.fq || []).length, lote: s.lote || "", fqm: (me >= 0 && s.ph == "lobby") ? (s.fq || []).map((q, i) => (s.fqa || [])[i] === me ? { i: i, q: q } : null).filter(Boolean) : null, st: s.ph == "end" && s.st ? { t: s.st, f: s.sm && s.sm.f, m: s.sm && s.sm.m } : null };
 }
 
 // Saca una carta sin repetir dentro de la partida (s.u guarda las ya usadas)
@@ -203,8 +214,9 @@ function act(c, me, a, x) {
     if (a == "start" && s.ph == "lobby") {
       if (s.lote && typeof onFamQ === "function") (s.fq || []).forEach((q, i) => { if ((s.fqa || [])[i] >= 0) onFamQ(s.lote, q); });   // las preguntas nuevas se guardan en el lote para otras partidas
       s.t = s.t.filter(t => t.j); if (s.t.length < 1) return getState(c, me, -1);   // vale con un solo equipo (modo prueba)
-      s.n = s.t.length; s.ph = "roll"; s.m = "¡Empieza el juego!";
+      s.n = s.t.length; s.ph = "roll"; s.m = "¡Empieza el juego!"; s.lv = -1;
     } else if (mine && a == "roll" && s.ph == "roll") {
+      if (s.lv === s.cur) s.lv = -1;                                      // ya ha jugado su turno después del veto
       s.d = 1 + Math.floor(Math.random() * 6);
       s.m = p.n + " saca un " + s.d; s.sp = null; s.mv = null; s.mvt = s.cur;
       if (oca) {
@@ -246,7 +258,8 @@ function act(c, me, a, x) {
       if (k.x) p.cm = (p.cm || 0) + 1;                                   // si ya habían gastado el comodín, se les devuelve
       pick(s, k.c == "fam" ? "geo" : k.c, k.l, !!k.w);                       // la pantalla central cambia la pregunta (por repetida, mala…)
     } else if (me == -1 && a == "rematch" && s.ph == "end") {
-      s.t.forEach(t => { t.p = 0; t.w = [0, 0, 0, 0, 0, 0]; t.pt = [0, 0, 0, 0, 0, 0]; t.cm = 1; t.sk = 0; });
+      s.t.forEach(t => { t.p = 0; t.w = [0, 0, 0, 0, 0, 0]; t.pt = [0, 0, 0, 0, 0, 0]; t.cm = 1; t.sk = 0; t.vt = 0; });
+      s.lv = -1;
       s.st = newStats(s.n); s.sm = { f: null, m: null }; s.u = s.u.filter(x => x.indexOf("fam-") != 0);
       s.cur = (s.cur + 1) % s.n; s.ph = "roll"; s.m = "¡Revancha! Mismas preguntas sin repetir."; s.card = null; s.r = null; s.d = 0; s.win = null; s.rk = null; s.sp = null; s.mv = null;
       if (s.u.length > 150) s.u = s.u.slice(-150);
@@ -265,6 +278,8 @@ function act(c, me, a, x) {
         else if (wi >= 0 && !p.w[wi]) { p.pt[wi] += PTS[k.l]; gain = "+" + PTS[k.l] + " puntos"; }
         else if (wi >= 0) gain = "¡Bien! (ya tenéis ese gajo: no suma puntos)";
       }
+      let vg = 0;
+      if (ok && k.c == "fam") { if ((p.vt || 0) < 1) { p.vt = 1; vg = 1; gain = "¡Bien hecho! ¡Ganan un veto 🚫!"; } else { vg = -1; gain = "¡Bien hecho! (ya guardan un veto)"; } }
       let rc = 0;
       if (ok) {                                                          // racha: cada 4 aciertos seguidos → un comodín 50/50 más
         p.sk = (p.sk || 0) + 1;
@@ -274,7 +289,7 @@ function act(c, me, a, x) {
       const b = (!ok && oca) ? ocaFail(s, p, k) : 0;
       const lost = (!ok && !oca) ? loseWedge(p, k) : "";
       const bk = (b ? " y retrocede " + b + (b == 1 ? " casilla" : " casillas") : "") + (lost ? " y pierde el gajo " + lost : "");
-      s.r = { ok: ok, rc: rc };
+      s.r = { ok: ok, rc: rc, vg: vg };
       s.m = ok ? "✅ " + p.n + ": " + gain + (oca && k.w ? " ¡Llega a la meta!" : " Vuelve a tirar.")
         : (late ? "⏰ ¡Tiempo! " + p.n + " no llega a tiempo" + bk + ". Pasa el turno." : "❌ " + p.n + " falla" + bk + ". Pasa el turno.");
       s.ph = "res";
@@ -286,7 +301,12 @@ function act(c, me, a, x) {
         s.cur = (s.cur + 1) % s.n;                                       // falla: cambio de turno
         if (s.n > 1) { s.ph = "rank"; s.rk = order(s, -1); } else s.ph = "roll";   // con varios equipos, sale la clasificación
       }
-    } else if (a == "go" && s.ph == "rank") {
+    } else if (a == "veto" && canVeto(s, me)) {                            // un equipo veta al que va ganando: pierde el turno
+      const by = s.t[me]; by.vt--; s.lv = s.cur; s.vet = { by: me, to: s.cur };
+      s.m = "🚫 " + by.n + " veta a " + p.n + ": ¡pierde el turno!";
+      s.card = null; s.r = null; s.d = 0; s.sp = null; s.mv = null;
+      s.cur = (s.cur + 1) % s.n; s.ph = "vet";
+    } else if (a == "go" && (s.ph == "rank" || s.ph == "vet")) {
       s.ph = "roll";
     } else return getState(c, me, -1);
     save(c, s);
