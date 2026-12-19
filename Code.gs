@@ -21,28 +21,32 @@ const CATN = { geo: "🌍", cie: "🔬", art: "🎨", cin: "🎬", mus: "🎵", 
 const RACHA = 4, CM_MAX = 2;             // comodín: cada 4 aciertos seguidos se gana otro, y como mucho se guardan 2
 const FAM_PROB = 0.25;
 const FQ_TEAM = 5, FQ_MAX = 60;           // preguntas de la familia: máximo por equipo (desde el móvil) y en total (incluye las del lote cargado)                    // probabilidad de que una casilla normal saque una pregunta de la familia (si las hay)
-// VETO: quien acierta una pregunta de la familia gana un veto (máximo 1). Se usa al inicio del turno de cualquier otro equipo: pierde ese turno.
+// VETO: quien acierta una pregunta de la familia gana un veto (máximo 1). Se usa en la pantalla de clasificación, justo antes de que juegue otro equipo: pierde ese turno.
 // No se puede vetar al mismo equipo dos turnos seguidos.
+const na = s => s.t.filter(t => !t.out).length;                 // equipos que siguen en la partida (los que abandonan se marcan con out)
+const nextCur = (s, from) => { for (let k = 1; k <= s.t.length; k++) { const j = (from + k) % s.t.length; if (!s.t[j].out) return j; } return from; };
 function isLeader(s, i) {
-  if (s.n < 2) return false;
+  if (na(s) < 2) return false;
   if (s.mode == "oca") { const mx = Math.max.apply(null, s.t.map(t => t.p)); return s.t[i].p == mx && mx > 0; }
   const w = t => t.w.reduce((a, b) => a + b, 0), mx = Math.max.apply(null, s.t.map(w)), wi = w(s.t[i]);
   return wi > 0 && (wi == mx || wi >= (s.goal || 6) - 1);
 }
 function canVeto(s, me) {
-  return me >= 0 && me < s.t.length && me != s.cur && s.ph == "roll" && (s.t[me].vt || 0) > 0 && s.lv !== s.cur;
+  return me >= 0 && me < s.t.length && me != s.cur && (s.ph == "rank" || s.ph == "vet") && (s.t[me].vt || 0) > 0 && s.lv !== s.cur;
 }
+const VETO_WIN = 8000;                       // ms que el equipo que va a jugar tiene que esperar para pulsar «Continuar» si alguien puede vetar
+const vwin = s => (s.ph == "rank" || s.ph == "vet") && s.lv !== s.cur && s.t.some((t, i) => i != s.cur && (t.vt || 0) > 0);
 // RONDA DE TODOS: cada cierto número de cambios de turno, todos los equipos responden a la vez desde el móvil y cuenta la rapidez
 const ALL_T = 30, ALL_PRE = 3;          // segundos para responder y cuenta atrás (empieza cuando todos los equipos pulsan «Listos»)
 const ALL_PTS = [50, 30, 15];           // clásico: puntos para el 1.º, 2.º y resto de aciertos
 const ALL_ADV = [3, 2, 1];              // Oca: casillas que avanzan el 1.º, 2.º y resto de aciertos
-const allEvery = s => Math.max(6, 2 * s.n);
+const allEvery = s => Math.max(6, 2 * na(s));
 // Si se desactivan las pruebas de actuar (mímica, dibujo, palabras prohibidas) esas casillas sacan un test
 const NOACT = { mim: "cin", dib: "art", pro: "mus" };
 // DUELO: dos casillas ⚔️ del tablero. El equipo que cae elige un gajo que le falta; se sortea un rival; los dos contestan a la vez y gana el que acierta (si aciertan los dos, el más rápido)
 const DUEL_P = 0.10, DUEL_SPIN = 7000;   // probabilidad de duelo al caer en una casilla normal de temática (no dorada) y duración del sorteo del rival (ms)
 const DUEL_T = 25, DUEL_PRE = 3, DUEL_NEXT = 6, DUEL_ROUNDS = 6;   // como una tanda de penaltis: preguntas de nivel 1, 2 y 3 (y 3 hasta el final) hasta que uno falle y el otro no
-const duelOn = s => s.mode != "oca" && s.du !== 0 && s.n > 1;
+const duelOn = s => s.mode != "oca" && s.du !== 0 && na(s) > 1;
 const DEF_LEVEL = 2;                    // nivel de la pregunta al caer en TU casilla de gajo ya conseguido: si fallas, pierdes ese gajo
 const OCA_LEN = { 3: 45, 4: 63, 6: 90 };
 const OCA_CATS = ["geo", "cin", "mim", "cie", "mus", "pro", "art", "dep", "mas", "dib", "emo", "rap"];   // categorías que se repiten a lo largo del camino
@@ -87,7 +91,7 @@ const bk = (c, l) => {
   return bkCache[c][l - 1];
 };
 const load = c => { const s = P.getProperty("r" + c); return s ? JSON.parse(s) : null; };
-const save = (c, s) => { s.v = (s.v || 0) + 1; P.setProperty("r" + c, JSON.stringify(s)); };
+const save = (c, s) => { s.v = (s.v || 0) + 1; s.ts = Date.now(); P.setProperty("r" + c, JSON.stringify(s)); };
 
 // Dirección pública de la app (para el código QR)
 function appUrl() {
@@ -193,7 +197,7 @@ function getState(c, me, v) {
     du = { ch: d.ch, rv: d.rv, cand: d.cand || [], sp0: d.sp0 || 0, sp1: d.sp1 || 0, w: d.w, rd: d.rd, l: d.l || 1, nr: DUEL_ROUNDS, rdy: Object.keys(d.rdy).map(Number), mr: me >= 0 && !!d.rdy[me], t0: d.t0, dl: d.dl, done: d.done, win: d.win, kind: d.kind, fin: d.fin, note: d.note || "", ansd: Object.keys(d.a).map(Number), mine: me >= 0 && d.a[me] ? d.a[me].r : null, res: d.done ? d.res : null };
     if (d.w >= 0 && ((d.t0 && now >= d.t0) || d.done)) { const it = bk(WEDGE[d.w], d.l)[d.qi].split("|"); du.q = it[0]; du.o = d.o.map(j => it[1 + j]); if (d.done) du.rc = d.o.indexOf(0); }
   }
-  return { v: s.v, now: Date.now(), ac: s.ac === 0 ? 0 : 1, du: duelOn(s) ? 1 : 0, dsw: s.du === 0 ? 0 : 1, dq: du, al: al, goal: s.goal || 6, mode: s.mode || "gajos", sp: s.sp || null, mv: s.mv || null, mvt: s.mvt, ph: s.ph, cur: s.cur, m: s.m, d: s.d, r: s.r, win: s.win, rk: s.rk, t: s.t, card: card, pv: pv, vk: canVeto(s, me) ? 1 : 0, vet: s.ph == "vet" ? (s.vet || null) : null, fqn: (s.fq || []).length, lote: s.lote || "", fqm: (me >= 0 && s.ph == "lobby") ? (s.fq || []).map((q, i) => (s.fqa || [])[i] === me ? { i: i, q: q } : null).filter(Boolean) : null, st: s.ph == "end" && s.st ? { t: s.st, f: s.sm && s.sm.f, m: s.sm && s.sm.m } : null };
+  return { v: s.v, now: Date.now(), ac: s.ac === 0 ? 0 : 1, du: duelOn(s) ? 1 : 0, dsw: s.du === 0 ? 0 : 1, dq: du, al: al, goal: s.goal || 6, mode: s.mode || "gajos", sp: s.sp || null, mv: s.mv || null, mvt: s.mvt, ph: s.ph, cur: s.cur, m: s.m, d: s.d, r: s.r, win: s.win, rk: s.rk, t: s.t, card: card, pv: pv, vk: canVeto(s, me) ? 1 : 0, vwin: vwin(s) ? 1 : 0, ts: s.ts || 0, vet: s.ph == "vet" ? (s.vet || null) : null, fqn: (s.fq || []).length, lote: s.lote || "", fqm: (me >= 0 && s.ph == "lobby") ? (s.fq || []).map((q, i) => (s.fqa || [])[i] === me ? { i: i, q: q } : null).filter(Boolean) : null, st: s.ph == "end" && s.st ? { t: s.st, f: s.sm && s.sm.f, m: s.sm && s.sm.m } : null };
 }
 
 // Saca una carta sin repetir dentro de la partida (s.u guarda las ya usadas)
@@ -235,7 +239,7 @@ function duelTry(s, p) {                                   // casillas normales 
 function startDuel(s, w) {
   const goal = s.goal || 6, cnt = t => t.w.reduce((q, z) => q + z, 0), ch = s.t[s.cur];
   if (!ch.w[w] && cnt(ch) + 1 >= goal) return false;       // el último gajo siempre se gana en su casilla dorada, nunca en un duelo
-  const cand = s.t.map((_, i) => i).filter(i => i != s.cur && (ch.w[w] ? (!s.t[i].w[w] && cnt(s.t[i]) + 1 < goal) : (s.t[i].w[w] || cnt(s.t[i]) + 1 < goal)));
+  const cand = s.t.map((_, i) => i).filter(i => i != s.cur && !s.t[i].out && (ch.w[w] ? (!s.t[i].w[w] && cnt(s.t[i]) + 1 < goal) : (s.t[i].w[w] || cnt(s.t[i]) + 1 < goal)));
   if (!cand.length) return false;                          // nunca dos equipos con ese gajo; si no hay rival válido, pregunta normal
   const now = Date.now();
   s.dq = { ch: s.cur, rv: cand[Math.floor(Math.random() * cand.length)], cand: cand, w: w, rd: 1, rdy: {}, a: {}, t0: 0, dl: 0, done: 0, win: -1, kind: "", note: "", fin: -1, res: null, sp0: now, sp1: now + (cand.length > 1 ? DUEL_SPIN : 2500) };
@@ -281,7 +285,7 @@ function startAll(s) {
 function beginAll(s) { const t0 = Date.now() + ALL_PRE * 1000; s.al.t0 = t0; s.al.dl = t0 + ALL_T * 1000; }
 function resolveAll(s) {
   const a = s.al, oca = s.mode == "oca";
-  const rows = s.t.map((t, i) => { const x = a.a[i], ok = !!x && a.o[x.r] == 0; return { t: i, r: x ? x.r : -1, ok: ok, ms: x ? x.ms : 0, g: 0 }; });
+  const rows = s.t.map((t, i) => { const x = a.a[i], ok = !!x && a.o[x.r] == 0; return { t: i, r: x ? x.r : -1, ok: ok, ms: x ? x.ms : 0, g: 0 }; }).filter(r => !s.t[r.t].out);
   const good = rows.filter(r => r.ok).sort((p, q) => p.ms - q.ms);
   good.forEach((r, j) => {
     r.g = (oca ? ALL_ADV : ALL_PTS)[Math.min(j, 2)];
@@ -296,7 +300,31 @@ function resolveAll(s) {
 // Clasificación: por gajos y luego por puntos (si w >= 0, ese equipo va el primero)
 function order(s, w) {
   const sc = t => s.mode == "oca" ? t.p : t.w.reduce((a, b) => a + b, 0) * 1000 + t.pt.reduce((a, b) => a + b, 0);
-  return s.t.map((t, i) => i).sort((a, b) => (b == w) - (a == w) || sc(s.t[b]) - sc(s.t[a]));
+  return s.t.map((t, i) => i).filter(i => !s.t[i].out).sort((a, b) => (b == w) - (a == w) || sc(s.t[b]) - sc(s.t[a]));
+}
+// Un equipo abandona (o el anfitrión lo reincorpora). Sale del reparto de turnos, de la clasificación y de las rondas; si le tocaba, pasa al siguiente.
+function leaveTeam(s, i) {
+  const t = s.t[i]; if (!t || t.out || s.ph == "lobby" || s.ph == "end") return;
+  t.out = 1; t.vt = 0;
+  if (!na(s)) { s.m = "Todos los equipos han abandonado"; return; }
+  const was = s.ph;
+  if (was == "duel" && s.dq && (s.dq.ch == i || s.dq.rv == i)) {         // duelo cancelado
+    const ch = s.dq.ch; s.dq = null; s.card = null; s.m = "⚔️ Duelo cancelado: " + t.n + " abandona";
+    if (ch == i) s.cur = nextCur(s, i);
+    s.ph = "roll"; return;
+  }
+  if (was == "all" && s.al) {
+    if (!s.al.done && !s.al.t0 && s.t.every((x, j) => x.out || s.al.rdy[j])) beginAll(s);
+    else if (!s.al.done && s.al.t0 && s.t.every((x, j) => x.out || s.al.a[j])) resolveAll(s);
+    return;
+  }
+  if (i == s.cur) {
+    s.cur = nextCur(s, i);
+    if (was == "rank" || was == "vet") { if (was == "rank") s.rk = order(s, -1); return; }
+    s.card = null; s.r = null; s.d = 0; s.sp = null; s.mv = null; s.dq = null; s.ph = "roll"; s.m = t.n + " abandona la partida";
+    return;
+  }
+  if (was == "rank") s.rk = order(s, -1);
 }
 function finish(s, w) { s.ph = "end"; s.win = s.t[w].n; s.card = null; s.rk = order(s, w); }
 
@@ -326,6 +354,7 @@ function act(c, me, a, x) {
   const L = LockService.getScriptLock(); L.waitLock(5000);
   try {
     const s = load(c); if (!s) return null;
+    if (me >= 0 && s.t[me] && s.t[me].out) return getState(c, me, -1);   // un equipo que ha abandonado ya no puede actuar
     const p = s.t[s.cur], mine = me == s.cur, k = s.card, oca = s.mode == "oca";
     if (a == "start" && s.ph == "lobby") {
       if (s.lote && typeof onFamQ === "function") (s.fq || []).forEach((q, i) => { if ((s.fqa || [])[i] >= 0) onFamQ(s.lote, q); });   // las preguntas nuevas se guardan en el lote para otras partidas
@@ -362,6 +391,16 @@ function act(c, me, a, x) {
       s.fqa = s.fqa || s.fq.map(() => -1);
       if (s.fqa[+x] !== me) return getState(c, me, -1);
       s.fq = s.fq.filter((_, i) => i != +x); s.fqa = s.fqa.filter((_, i) => i != +x);
+    } else if (a == "leave" && me >= 0 && me < s.t.length && !s.t[me].out && s.ph != "lobby" && s.ph != "end") {
+      leaveTeam(s, me);
+    } else if (me == -1 && a == "rejoin" && s.t[+x] && s.t[+x].out && s.ph != "end") {
+      s.t[+x].out = 0; if (s.ph == "rank") s.rk = order(s, -1);
+    } else if (me == -1 && a == "addmb" && typeof x == "string") {          // x = "equipo|nombre": añadir un participante durante la partida
+      const k = x.indexOf("|"), i = +x.slice(0, k), n = x.slice(k + 1).trim().slice(0, 20);
+      if (s.t[i] && s.t[i].j && n && s.t[i].mb.length < 10 && s.t[i].mb.indexOf(n) < 0) s.t[i].mb.push(n);
+    } else if (me == -1 && a == "rmmb" && typeof x == "string") {          // x = "equipo|posición": quitar un participante (siempre queda al menos uno)
+      const k = x.indexOf("|"), i = +x.slice(0, k), j = +x.slice(k + 1);
+      if (s.t[i] && s.t[i].mb.length > 1 && j >= 0 && j < s.t[i].mb.length) s.t[i].mb.splice(j, 1);
     } else if (me == -1 && a == "setac" && s.ph == "lobby") {
       s.ac = x ? 1 : 0;
     } else if (me == -1 && a == "setdu" && s.ph == "lobby") {
@@ -379,15 +418,15 @@ function act(c, me, a, x) {
     } else if (s.ph == "duel" && s.dq && s.dq.done && a == "go") {
       const d = s.dq; s.dq = null; s.m = "";
       if (d.fin >= 0) finish(s, d.fin);
-      else { s.cur = (s.cur + 1) % s.n; s.rd = (s.rd || 0) + 1; s.ph = "rank"; s.rk = order(s, -1); }
+      else { s.cur = nextCur(s, s.cur); s.rd = (s.rd || 0) + 1; s.ph = "rank"; s.rk = order(s, -1); }
     } else if (me >= 0 && me < s.t.length && a == "allrdy" && s.ph == "all" && s.al && !s.al.done && !s.al.t0) {   // cada equipo pulsa «Listos»; cuando están todos empieza la cuenta atrás
       s.al.rdy[me] = 1;
-      if (Object.keys(s.al.rdy).length >= s.t.length) beginAll(s);
+      if (s.t.every((t, i) => t.out || s.al.rdy[i])) beginAll(s);
     } else if (me == -1 && a == "allgo" && s.ph == "all" && s.al && !s.al.done && !s.al.t0) {   // la pantalla central puede empezar sin esperar a un equipo que no responde
       beginAll(s);
     } else if (me >= 0 && me < s.t.length && a == "allans" && s.ph == "all" && s.al && !s.al.done && !s.al.a[me] && s.al.t0 && Date.now() >= s.al.t0 && Date.now() <= s.al.dl + 800 && x >= 0 && x < 4) {
       s.al.a[me] = { r: +x, ms: Date.now() - s.al.t0 };
-      if (Object.keys(s.al.a).length >= s.t.length) resolveAll(s);
+      if (s.t.every((t, i) => t.out || s.al.a[i])) resolveAll(s);
     } else if (a == "alltimeout" && s.ph == "all" && s.al && !s.al.done && s.al.t0 && Date.now() >= s.al.dl + 800) {
       resolveAll(s);
     } else if (a == "go" && s.ph == "all" && s.al && s.al.done) {
@@ -408,7 +447,7 @@ function act(c, me, a, x) {
       s.t.forEach(t => { t.p = 0; t.w = [0, 0, 0, 0, 0, 0]; t.pt = [0, 0, 0, 0, 0, 0]; t.cm = 1; t.sk = 0; t.vt = 0; });
       s.lv = -1; s.rd = 0; s.al = null; s.dq = null;
       s.st = newStats(s.n); s.sm = { f: null, m: null }; s.u = s.u.filter(x => x.indexOf("fam-") != 0);
-      s.cur = (s.cur + 1) % s.n; s.ph = "roll"; s.m = "¡Revancha! Mismas preguntas sin repetir."; s.card = null; s.r = null; s.d = 0; s.win = null; s.rk = null; s.sp = null; s.mv = null;
+      s.cur = nextCur(s, s.cur); s.ph = "roll"; s.m = "¡Revancha! Mismas preguntas sin repetir."; s.card = null; s.r = null; s.d = 0; s.win = null; s.rk = null; s.sp = null; s.mv = null;
       if (s.u.length > 150) s.u = s.u.slice(-150);
     } else if (a == "timeout" && s.ph == "card" && isQ(k.c) && Date.now() >= k.dl - 400) {
       s.r = { ok: false }; p.sk = 0;
@@ -445,17 +484,18 @@ function act(c, me, a, x) {
       const ok = s.r.ok; s.card = null; s.r = null; s.d = 0; s.m = ""; s.sp = null; s.mv = null;
       if (ok) s.ph = "roll";                                             // acierta: vuelve a tirar
       else {
-        s.cur = (s.cur + 1) % s.n; s.rd = (s.rd || 0) + 1;               // falla: cambio de turno
-        if (s.n > 1) { s.ph = "rank"; s.rk = order(s, -1); } else s.ph = "roll";   // con varios equipos, sale la clasificación
+        s.cur = nextCur(s, s.cur); s.rd = (s.rd || 0) + 1;               // falla: cambio de turno
+        if (na(s) > 1) { s.ph = "rank"; s.rk = order(s, -1); } else s.ph = "roll";   // con varios equipos, sale la clasificación
       }
     } else if (a == "veto" && canVeto(s, me)) {                            // un equipo veta al que va ganando: pierde el turno
       const by = s.t[me]; by.vt--; s.lv = s.cur; s.vet = { by: me, to: s.cur };
       s.m = "🚫 " + by.n + " veta a " + p.n + ": ¡pierde el turno!";
       s.card = null; s.r = null; s.d = 0; s.sp = null; s.mv = null;
-      s.cur = (s.cur + 1) % s.n; s.ph = "vet"; s.rd = (s.rd || 0) + 1;
-    } else if (a == "go" && (s.ph == "rank" || s.ph == "vet")) {
-      if (s.n > 1 && (s.rd || 0) >= allEvery(s)) startAll(s); else s.ph = "roll";
+      s.cur = nextCur(s, s.cur); s.ph = "vet"; s.rd = (s.rd || 0) + 1;
+    } else if (a == "go" && (s.ph == "rank" || s.ph == "vet") && (me < 0 || !vwin(s) || Date.now() - (s.ts || 0) >= VETO_WIN - 300)) {
+      if (na(s) > 1 && (s.rd || 0) >= allEvery(s)) startAll(s); else s.ph = "roll";
     } else return getState(c, me, -1);
+    if (na(s) && s.t[s.cur] && s.t[s.cur].out && (s.ph == "roll" || s.ph == "rank" || s.ph == "vet")) s.cur = nextCur(s, s.cur);   // nunca le toca a un equipo que ha abandonado
     save(c, s);
     return getState(c, me, -1);
   } finally { L.releaseLock(); }
