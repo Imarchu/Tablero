@@ -21,7 +21,7 @@ const CATN = { geo: "🌍", cie: "🔬", art: "🎨", cin: "🎬", mus: "🎵", 
 const RACHA = 4, CM_MAX = 2;             // comodín: cada 4 aciertos seguidos se gana otro, y como mucho se guardan 2
 const FAM_PROB = 0.25;
 const FQ_TEAM = 5, FQ_MAX = 60;           // preguntas de la familia: máximo por equipo (desde el móvil) y en total (incluye las del lote cargado)                    // probabilidad de que una casilla normal saque una pregunta de la familia (si las hay)
-// VETO: quien acierta una pregunta de la familia gana un veto (máximo 1). Se usa al inicio del turno de un equipo que va ganando: pierde ese turno.
+// VETO: quien acierta una pregunta de la familia gana un veto (máximo 1). Se usa al inicio del turno de cualquier otro equipo: pierde ese turno.
 // No se puede vetar al mismo equipo dos turnos seguidos.
 function isLeader(s, i) {
   if (s.n < 2) return false;
@@ -30,13 +30,13 @@ function isLeader(s, i) {
   return wi > 0 && (wi == mx || wi >= (s.goal || 6) - 1);
 }
 function canVeto(s, me) {
-  return me >= 0 && me < s.t.length && me != s.cur && s.ph == "roll" && (s.t[me].vt || 0) > 0 && isLeader(s, s.cur) && s.lv !== s.cur;
+  return me >= 0 && me < s.t.length && me != s.cur && s.ph == "roll" && (s.t[me].vt || 0) > 0 && s.lv !== s.cur;
 }
 const DEF_LEVEL = 2;                    // nivel de la pregunta al caer en TU casilla de gajo ya conseguido: si fallas, pierdes ese gajo
 const OCA_LEN = { 3: 45, 4: 63, 6: 90 };
 const OCA_CATS = ["geo", "cin", "mim", "cie", "mus", "pro", "art", "dep", "mas", "dib", "emo", "rap"];   // categorías que se repiten a lo largo del camino
-const OCA_BACK = [0, 2, 3, 4];          // casillas que retrocede quien falla una pregunta de nivel 1, 2 o 3
-const OCA_FINAL_BACK = 3;               // si falla la pregunta de la meta
+const OCA_BACK = [0, 4, 3, 2];          // casillas que retrocede quien falla una pregunta de nivel 1, 2 o 3 (más fácil = retrocede más)
+const OCA_FINAL_BACK = 2;               // si falla la pregunta de la meta
 const OCA_CALAVERA = 8;                 // casillas que retrocede la calavera
 const ocaCat = i => OCA_CATS[(Math.max(1, i) - 1) % OCA_CATS.length];
 const ocaLevel = (i, len) => (i < len / 3 ? 1 : i < 2 * len / 3 ? 2 : 3);       // más difícil según se acerca la meta
