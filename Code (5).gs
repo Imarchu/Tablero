@@ -33,12 +33,16 @@ function canVeto(s, me) {
   return me >= 0 && me < s.t.length && me != s.cur && s.ph == "roll" && (s.t[me].vt || 0) > 0 && s.lv !== s.cur;
 }
 // RONDA DE TODOS: cada cierto número de cambios de turno, todos los equipos responden a la vez desde el móvil y cuenta la rapidez
-const ALL_T = 30, ALL_PRE = 5;          // segundos para responder y cuenta atrás previa
+const ALL_T = 30, ALL_PRE = 3;          // segundos para responder y cuenta atrás (empieza cuando todos los equipos pulsan «Listos»)
 const ALL_PTS = [50, 30, 15];           // clásico: puntos para el 1.º, 2.º y resto de aciertos
 const ALL_ADV = [3, 2, 1];              // Oca: casillas que avanzan el 1.º, 2.º y resto de aciertos
 const allEvery = s => Math.max(6, 2 * s.n);
 // Si se desactivan las pruebas de actuar (mímica, dibujo, palabras prohibidas) esas casillas sacan un test
 const NOACT = { mim: "cin", dib: "art", pro: "mus" };
+// DUELO: dos casillas ⚔️ del tablero. El equipo que cae elige un gajo que le falta; se sortea un rival; los dos contestan a la vez y gana el que acierta (si aciertan los dos, el más rápido)
+const DUEL_P = 0.10, DUEL_SPIN = 7000;   // probabilidad de duelo al caer en una casilla normal de temática (no dorada) y duración del sorteo del rival (ms)
+const DUEL_T = 25, DUEL_PRE = 3, DUEL_NEXT = 6, DUEL_ROUNDS = 6;   // como una tanda de penaltis: preguntas de nivel 1, 2 y 3 (y 3 hasta el final) hasta que uno falle y el otro no
+const duelOn = s => s.mode != "oca" && s.du !== 0 && s.n > 1;
 const DEF_LEVEL = 2;                    // nivel de la pregunta al caer en TU casilla de gajo ya conseguido: si fallas, pierdes ese gajo
 const OCA_LEN = { 3: 45, 4: 63, 6: 90 };
 const OCA_CATS = ["geo", "cin", "mim", "cie", "mus", "pro", "art", "dep", "mas", "dib", "emo", "rap"];   // categorías que se repiten a lo largo del camino
@@ -180,10 +184,16 @@ function getState(c, me, v) {
   let al = null;
   if (s.al) {
     const a = s.al, it = bk(a.c, a.l)[a.i].split("|");
-    al = { c: a.c, l: a.l, t0: a.t0, dl: a.dl, done: a.done, ansd: Object.keys(a.a).map(Number), mine: me >= 0 && a.a[me] ? a.a[me].r : null, res: a.done ? a.res : null };
-    if (Date.now() >= a.t0 || a.done) { al.q = it[0]; al.o = a.o.map(j => it[1 + j]); if (a.done) al.rc = a.o.indexOf(0); }
+    al = { c: a.c, l: a.l, t0: a.t0, dl: a.dl, rdy: Object.keys(a.rdy || {}).map(Number), mr: me >= 0 && !!(a.rdy || {})[me], done: a.done, ansd: Object.keys(a.a).map(Number), mine: me >= 0 && a.a[me] ? a.a[me].r : null, res: a.done ? a.res : null };
+    if ((a.t0 && Date.now() >= a.t0) || a.done) { al.q = it[0]; al.o = a.o.map(j => it[1 + j]); if (a.done) al.rc = a.o.indexOf(0); }
   }
-  return { v: s.v, now: Date.now(), ac: s.ac === 0 ? 0 : 1, al: al, goal: s.goal || 6, mode: s.mode || "gajos", sp: s.sp || null, mv: s.mv || null, mvt: s.mvt, ph: s.ph, cur: s.cur, m: s.m, d: s.d, r: s.r, win: s.win, rk: s.rk, t: s.t, card: card, pv: pv, vk: canVeto(s, me) ? 1 : 0, vet: s.ph == "vet" ? (s.vet || null) : null, fqn: (s.fq || []).length, lote: s.lote || "", fqm: (me >= 0 && s.ph == "lobby") ? (s.fq || []).map((q, i) => (s.fqa || [])[i] === me ? { i: i, q: q } : null).filter(Boolean) : null, st: s.ph == "end" && s.st ? { t: s.st, f: s.sm && s.sm.f, m: s.sm && s.sm.m } : null };
+  let du = null;
+  if (s.dq) {
+    const d = s.dq, now = Date.now();
+    du = { ch: d.ch, rv: d.rv, cand: d.cand || [], sp0: d.sp0 || 0, sp1: d.sp1 || 0, w: d.w, rd: d.rd, l: d.l || 1, nr: DUEL_ROUNDS, rdy: Object.keys(d.rdy).map(Number), mr: me >= 0 && !!d.rdy[me], t0: d.t0, dl: d.dl, done: d.done, win: d.win, kind: d.kind, fin: d.fin, note: d.note || "", ansd: Object.keys(d.a).map(Number), mine: me >= 0 && d.a[me] ? d.a[me].r : null, res: d.done ? d.res : null };
+    if (d.w >= 0 && ((d.t0 && now >= d.t0) || d.done)) { const it = bk(WEDGE[d.w], d.l)[d.qi].split("|"); du.q = it[0]; du.o = d.o.map(j => it[1 + j]); if (d.done) du.rc = d.o.indexOf(0); }
+  }
+  return { v: s.v, now: Date.now(), ac: s.ac === 0 ? 0 : 1, du: duelOn(s) ? 1 : 0, dsw: s.du === 0 ? 0 : 1, dq: du, al: al, goal: s.goal || 6, mode: s.mode || "gajos", sp: s.sp || null, mv: s.mv || null, mvt: s.mvt, ph: s.ph, cur: s.cur, m: s.m, d: s.d, r: s.r, win: s.win, rk: s.rk, t: s.t, card: card, pv: pv, vk: canVeto(s, me) ? 1 : 0, vet: s.ph == "vet" ? (s.vet || null) : null, fqn: (s.fq || []).length, lote: s.lote || "", fqm: (me >= 0 && s.ph == "lobby") ? (s.fq || []).map((q, i) => (s.fqa || [])[i] === me ? { i: i, q: q } : null).filter(Boolean) : null, st: s.ph == "end" && s.st ? { t: s.st, f: s.sm && s.sm.f, m: s.sm && s.sm.m } : null };
 }
 
 // Saca una carta sin repetir dentro de la partida (s.u guarda las ya usadas)
@@ -208,16 +218,67 @@ function addPts(p, wi, n) {
   if (w >= 0) p.pt[w] += n;
   return w;
 }
+// DUELO
+function duelQuestion(s) {
+  const d = s.dq, cat = WEDGE[d.w], l = Math.min(3, d.rd), arr = bk(cat, l), key = i => cat + l + "-" + i;
+  let free = arr.map((_, i) => i).filter(i => s.u.indexOf(key(i)) < 0);
+  if (!free.length) { s.u = s.u.filter(x => x.indexOf(cat + l + "-") != 0); free = arr.map((_, i) => i); }
+  d.qi = free[Math.floor(Math.random() * free.length)]; s.u.push(key(d.qi));
+  d.l = l; d.o = [0, 1, 2, 3].sort(() => Math.random() - .5); d.a = {}; d.rdy = {}; d.t0 = 0; d.dl = 0;
+}
+function duelTry(s, p) {                                   // casillas normales de las 6 temáticas (no doradas, no de mímica/dibujo…): a veces salta un duelo por el gajo de esa temática
+  if (!duelOn(s) || p.p % 4 == 2) return false;
+  const w = WEDGE.indexOf(cellCat(p.p));
+  if (w < 0 || Math.random() >= DUEL_P) return false;
+  return startDuel(s, w);
+}
+function startDuel(s, w) {
+  const goal = s.goal || 6, cnt = t => t.w.reduce((q, z) => q + z, 0), ch = s.t[s.cur];
+  if (!ch.w[w] && cnt(ch) + 1 >= goal) return false;       // el último gajo siempre se gana en su casilla dorada, nunca en un duelo
+  const cand = s.t.map((_, i) => i).filter(i => i != s.cur && (ch.w[w] ? (!s.t[i].w[w] && cnt(s.t[i]) + 1 < goal) : (s.t[i].w[w] || cnt(s.t[i]) + 1 < goal)));
+  if (!cand.length) return false;                          // nunca dos equipos con ese gajo; si no hay rival válido, pregunta normal
+  const now = Date.now();
+  s.dq = { ch: s.cur, rv: cand[Math.floor(Math.random() * cand.length)], cand: cand, w: w, rd: 1, rdy: {}, a: {}, t0: 0, dl: 0, done: 0, win: -1, kind: "", note: "", fin: -1, res: null, sp0: now, sp1: now + (cand.length > 1 ? DUEL_SPIN : 2500) };
+  s.ph = "duel"; s.card = null; s.r = null; s.sp = null; s.mv = null;
+  duelQuestion(s);
+  s.m = "⚔️ ¡DUELO! " + s.t[s.dq.ch].n + " vs " + s.t[s.dq.rv].n + " por el gajo " + CATN[WEDGE[w]];
+  return true;
+}
+function duelEnd(s, win, kind, msg) {
+  const d = s.dq; d.done = 1; d.win = win; d.kind = kind; s.m = msg;
+  const goal = s.goal || 6;
+  [d.ch, d.rv].forEach(i => { if (s.t[i].w.reduce((q, z) => q + z, 0) >= goal) d.fin = i; });
+}
+function resolveDuel(s) {
+  const d = s.dq, ch = s.t[d.ch], rv = s.t[d.rv], w = d.w, g = CATN[WEDGE[w]];
+  const rows = [d.ch, d.rv].map(i => { const x = d.a[i], ok = !!x && d.o[x.r] == 0; return { t: i, r: x ? x.r : -1, ok: ok, ms: x ? x.ms : 0 }; });
+  d.res = rows;
+  const A = rows[0], B = rows[1];
+  let winner = -1;
+  if (A.ok && !B.ok) winner = d.ch; else if (B.ok && !A.ok) winner = d.rv;      // gana quien acierta cuando el otro falla (si los dos aciertan o fallan, sigue la tanda)
+  if (winner < 0) {
+    if (d.rd >= DUEL_ROUNDS) { duelEnd(s, -1, "draw", "⚔️ Tras " + DUEL_ROUNDS + " rondas siguen igualados: el duelo queda en tablas y todo sigue igual"); return; }
+    const sol = bk(WEDGE[w], d.l)[d.qi].split("|")[1];
+    d.rd++; d.note = (A.ok && B.ok ? "✅ ¡Los dos aciertan! Sube el nivel." : "❌ Los dos fallan (era «" + sol + "»). Otra pregunta.") + " Ronda " + d.rd + " de " + DUEL_ROUNDS;
+    duelQuestion(s); d.t0 = Date.now() + DUEL_NEXT * 1000; d.dl = d.t0 + DUEL_T * 1000;     // la siguiente pregunta empieza sola
+    s.m = "⚔️ Siguen igualados: ¡ronda " + d.rd + "!"; return;
+  }
+  const wn = winner == d.ch ? ch : rv, lo = winner == d.ch ? rv : ch;
+  if (wn.w[w]) duelEnd(s, winner, "hold", "⚔️ ¡" + wn.n + " gana el duelo y conserva el gajo " + g + "!");
+  else if (lo.w[w]) { lo.w[w] = 0; wn.w[w] = 1; duelEnd(s, winner, "steal", "⚔️ ¡" + wn.n + " gana el duelo y le quita el gajo " + g + " a " + lo.n + "!"); }
+  else { wn.w[w] = 1; duelEnd(s, winner, "gain", "⚔️ ¡" + wn.n + " gana el duelo y se lleva el gajo " + g + "!"); }
+}
+
 // RONDA DE TODOS
 function startAll(s) {
   const cat = WEDGE[Math.floor(Math.random() * WEDGE.length)], l = 2, arr = bk(cat, l), key = i => cat + l + "-" + i;
   let free = arr.map((_, i) => i).filter(i => s.u.indexOf(key(i)) < 0);
   if (!free.length) { s.u = s.u.filter(x => x.indexOf(cat + l + "-") != 0); free = arr.map((_, i) => i); }
   const i = free[Math.floor(Math.random() * free.length)]; s.u.push(key(i));
-  const t0 = Date.now() + ALL_PRE * 1000;
-  s.al = { c: cat, l: l, i: i, o: [0, 1, 2, 3].sort(() => Math.random() - .5), t0: t0, dl: t0 + ALL_T * 1000, a: {}, done: 0, res: null };
+  s.al = { c: cat, l: l, i: i, o: [0, 1, 2, 3].sort(() => Math.random() - .5), t0: 0, dl: 0, rdy: {}, a: {}, done: 0, res: null };
   s.rd = 0; s.ph = "all"; s.card = null; s.r = null; s.d = 0; s.sp = null; s.mv = null; s.m = "⚡ ¡Ronda de todos!";
 }
+function beginAll(s) { const t0 = Date.now() + ALL_PRE * 1000; s.al.t0 = t0; s.al.dl = t0 + ALL_T * 1000; }
 function resolveAll(s) {
   const a = s.al, oca = s.mode == "oca";
   const rows = s.t.map((t, i) => { const x = a.a[i], ok = !!x && a.o[x.r] == 0; return { t: i, r: x ? x.r : -1, ok: ok, ms: x ? x.ms : 0, g: 0 }; });
@@ -280,8 +341,9 @@ function act(c, me, a, x) {
         if (p.p >= s.goal) pickOca(s, true);
         else { const sp = ocaSpecial(p.p, s.goal); if (sp) ocaApply(s, p, sp); else pickOca(s, false); }
         s.mv.push(p.p);                                                  // …y después donde acaba (oca, calavera)
+      } else if ((p.p = (p.p + s.d) % SIZE, duelTry(s, p))) {
+        /* duelo: ya preparado en duelTry */
       } else {
-        p.p = (p.p + s.d) % SIZE;
         const cat = cellCat(p.p), g = p.p % 4 == 2 && !p.w[WEDGE.indexOf(cat)];   // casilla de gajo pendiente → nivel 3
         const df = p.p % 4 == 2 && !g && p.w[WEDGE.indexOf(cat)] == 1;            // casilla de un gajo que ya tienes → hay que defenderlo
         const r = Math.random(), l = g ? 3 : df ? DEF_LEVEL : (r < .2 ? 1 : r < .7 ? 2 : 3);       // casillas normales: 20 % / 50 % / 30 %
@@ -302,10 +364,31 @@ function act(c, me, a, x) {
       s.fq = s.fq.filter((_, i) => i != +x); s.fqa = s.fqa.filter((_, i) => i != +x);
     } else if (me == -1 && a == "setac" && s.ph == "lobby") {
       s.ac = x ? 1 : 0;
-    } else if (me >= 0 && me < s.t.length && a == "allans" && s.ph == "all" && s.al && !s.al.done && !s.al.a[me] && Date.now() >= s.al.t0 && Date.now() <= s.al.dl + 800 && x >= 0 && x < 4) {
+    } else if (me == -1 && a == "setdu" && s.ph == "lobby") {
+      s.du = x ? 1 : 0;
+    } else if (s.ph == "duel" && s.dq && !s.dq.done && s.dq.w >= 0 && !s.dq.t0 && Date.now() >= s.dq.sp1 - 300 && a == "drdy" && (me == s.dq.ch || me == s.dq.rv)) {
+      s.dq.rdy[me] = 1;
+      if (s.dq.rdy[s.dq.ch] && s.dq.rdy[s.dq.rv]) { s.dq.t0 = Date.now() + DUEL_PRE * 1000; s.dq.dl = s.dq.t0 + DUEL_T * 1000; }
+    } else if (s.ph == "duel" && s.dq && !s.dq.done && s.dq.w >= 0 && !s.dq.t0 && Date.now() >= s.dq.sp1 - 300 && me == -1 && a == "dgo") {
+      s.dq.t0 = Date.now() + DUEL_PRE * 1000; s.dq.dl = s.dq.t0 + DUEL_T * 1000;
+    } else if (s.ph == "duel" && s.dq && !s.dq.done && s.dq.t0 && a == "dans" && (me == s.dq.ch || me == s.dq.rv) && !s.dq.a[me] && Date.now() >= s.dq.t0 && Date.now() <= s.dq.dl + 800 && x >= 0 && x < 4) {
+      s.dq.a[me] = { r: +x, ms: Date.now() - s.dq.t0 };
+      if (s.dq.a[s.dq.ch] && s.dq.a[s.dq.rv]) resolveDuel(s);
+    } else if (s.ph == "duel" && s.dq && !s.dq.done && s.dq.t0 && a == "dtimeout" && Date.now() >= s.dq.dl + 800) {
+      resolveDuel(s);
+    } else if (s.ph == "duel" && s.dq && s.dq.done && a == "go") {
+      const d = s.dq; s.dq = null; s.m = "";
+      if (d.fin >= 0) finish(s, d.fin);
+      else { s.cur = (s.cur + 1) % s.n; s.rd = (s.rd || 0) + 1; s.ph = "rank"; s.rk = order(s, -1); }
+    } else if (me >= 0 && me < s.t.length && a == "allrdy" && s.ph == "all" && s.al && !s.al.done && !s.al.t0) {   // cada equipo pulsa «Listos»; cuando están todos empieza la cuenta atrás
+      s.al.rdy[me] = 1;
+      if (Object.keys(s.al.rdy).length >= s.t.length) beginAll(s);
+    } else if (me == -1 && a == "allgo" && s.ph == "all" && s.al && !s.al.done && !s.al.t0) {   // la pantalla central puede empezar sin esperar a un equipo que no responde
+      beginAll(s);
+    } else if (me >= 0 && me < s.t.length && a == "allans" && s.ph == "all" && s.al && !s.al.done && !s.al.a[me] && s.al.t0 && Date.now() >= s.al.t0 && Date.now() <= s.al.dl + 800 && x >= 0 && x < 4) {
       s.al.a[me] = { r: +x, ms: Date.now() - s.al.t0 };
       if (Object.keys(s.al.a).length >= s.t.length) resolveAll(s);
-    } else if (a == "alltimeout" && s.ph == "all" && s.al && !s.al.done && Date.now() >= s.al.dl + 800) {
+    } else if (a == "alltimeout" && s.ph == "all" && s.al && !s.al.done && s.al.t0 && Date.now() >= s.al.dl + 800) {
       resolveAll(s);
     } else if (a == "go" && s.ph == "all" && s.al && s.al.done) {
       s.al = null; s.ph = "roll"; s.m = "";
@@ -323,7 +406,7 @@ function act(c, me, a, x) {
       pick(s, k.c == "fam" ? "geo" : k.c, k.l, !!k.w);                       // la pantalla central cambia la pregunta (por repetida, mala…)
     } else if (me == -1 && a == "rematch" && s.ph == "end") {
       s.t.forEach(t => { t.p = 0; t.w = [0, 0, 0, 0, 0, 0]; t.pt = [0, 0, 0, 0, 0, 0]; t.cm = 1; t.sk = 0; t.vt = 0; });
-      s.lv = -1; s.rd = 0; s.al = null;
+      s.lv = -1; s.rd = 0; s.al = null; s.dq = null;
       s.st = newStats(s.n); s.sm = { f: null, m: null }; s.u = s.u.filter(x => x.indexOf("fam-") != 0);
       s.cur = (s.cur + 1) % s.n; s.ph = "roll"; s.m = "¡Revancha! Mismas preguntas sin repetir."; s.card = null; s.r = null; s.d = 0; s.win = null; s.rk = null; s.sp = null; s.mv = null;
       if (s.u.length > 150) s.u = s.u.slice(-150);
