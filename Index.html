@@ -151,7 +151,7 @@ const RULES_G=`<div class=rl>
 <h4>❓ Tipos de pregunta</h4><ul>
 <li><b>Test</b> (geografía, ciencia, arte, cine, música y deportes): se lee en la pantalla y se responde en el móvil con el color o la forma. Hay 3 niveles de dificultad (★ ★★ ★★★) y tiempo límite de 25 a 45 segundos.</li>
 <li><b>Más o menos:</b> dos opciones, ¿cuál es más grande, antiguo, alto…?</li>
-<li><b>👨‍👩‍👧 Recuerdos de la familia:</b> si los equipos han escrito preguntas sobre la familia (o se ha cargado un lote), salen mezcladas en casillas normales, como un test. No dan puntos ni gajos, pero cuentan para la racha.<!--V--> Y si <b>aciertas</b> una, ganas un <b>🚫 veto</b> (ver abajo).<!--/V--></li>
+<li><b>👨‍👩‍👧 Recuerdos de la familia:</b> si los equipos han escrito preguntas sobre la familia (o se ha cargado un lote), salen mezcladas en casillas normales, como un test. No dan puntos ni gajos, pero cuentan para la racha. Y si <b>aciertas</b> una, ganas un <b>🚫 veto</b> (ver abajo).</li>
 <li><b>Dinámicas</b> (mímica, dibujo, palabras prohibidas, preguntas rápidas y emojis): el juego elige quién del equipo actúa y <b>solo esa persona ve la palabra</b>; sus compañeros adivinan. Los <b>otros equipos</b> también ven la palabra o la respuesta para comprobar si aciertan.</li></ul>
 <h4>⭐ Gajos y puntos</h4><ul>
 <li>Acertar un test da <b>puntos</b> en esa categoría: 25, 50 o 75 según el nivel.</li>
@@ -160,7 +160,7 @@ const RULES_G=`<div class=rl>
 <li><b>Con el gajo ya no sumas puntos</b> en esa categoría.</li>
 <li><b>🛡️ Defensa:</b> si caes en la casilla dorada de un gajo que ya tienes, te toca una pregunta de nivel 2. Si la fallas, <b>pierdes el gajo</b> y sus puntos (y vuelves a poder sumar y comprarlo).</li></ul>
 <h4>🃏 Comodín y racha</h4><p>Cada equipo empieza con un <b>comodín 50/50</b>: en un test quita dos opciones incorrectas. Cada <b>4 aciertos seguidos 🔥</b> ganáis otro (se guardan como máximo 2).</p>
-<!--V--><h4>🚫 Veto</h4><p>Acertar una pregunta de la familia da un <b>veto</b> (guardáis 1 como máximo). Se usa desde el móvil al inicio del turno del equipo que <b>va ganando</b>: pierde ese turno. No se puede vetar al mismo equipo dos turnos seguidos.</p><!--/V-->
+<h4>🚫 Veto</h4><p>Solo si en la partida hay preguntas de la familia: acertar una da un <b>veto</b> (guardáis 1 como máximo). Se usa desde el móvil al inicio del turno del equipo que <b>va ganando</b>: pierde ese turno. No se puede vetar al mismo equipo dos turnos seguidos.</p>
 <h4>🏆 Final</h4><p>Gana el primero que consigue los gajos. Sale el podio y podéis pedir <b>revancha</b>.</p></div>`;
 const RULES_O=`<div class=rl>
 <h4>🎯 Objetivo</h4><p>Ser el primer equipo en llegar a la <b>meta 🏁</b> al final del camino.</p>
@@ -178,9 +178,9 @@ const RULES_O=`<div class=rl>
 <li><b>Test</b> (geografía, ciencia, arte, cine, música, deportes), <b>Más o menos</b> y las <b>👨‍👩‍👧 preguntas de la familia</b> (si las hay): se leen en la pantalla y se responde en el móvil con el color o la forma. Tiempo límite de 25 a 45 segundos.</li>
 <li><b>Dinámicas</b> (mímica, dibujo, palabras prohibidas, preguntas rápidas y emojis): el juego elige quién actúa y <b>solo esa persona ve la palabra</b>. Los <b>otros equipos</b> también ven la palabra o la respuesta para comprobar si aciertan.</li></ul>
 <h4>🃏 Comodín y racha</h4><p>Cada equipo empieza con un <b>comodín 50/50</b>: en un test quita dos opciones incorrectas. Cada <b>4 aciertos seguidos 🔥</b> ganáis otro (se guardan como máximo 2).</p>
-<!--V--><h4>🚫 Veto</h4><p>Acertar una pregunta de la familia da un <b>veto</b> (guardáis 1 como máximo). Se usa desde el móvil al inicio del turno del equipo que <b>va primero</b>: pierde ese turno. No se puede vetar al mismo equipo dos turnos seguidos.</p><!--/V-->
+<h4>🚫 Veto</h4><p>Solo si en la partida hay preguntas de la familia: acertar una da un <b>veto</b> (guardáis 1 como máximo). Se usa desde el móvil al inicio del turno del equipo que <b>va primero</b>: pierde ese turno. No se puede vetar al mismo equipo dos turnos seguidos.</p>
 <h4>🏆 Final</h4><p>Gana el primero que acierta la pregunta final en la meta. Sale el podio y podéis pedir <b>revancha</b>.</p></div>`;
-const rules=(m,f)=>{const t=m=="oca"?RULES_O:RULES_G;return f?t.replace(/<!--\/?V-->/g,""):t.replace(/<!--V-->[\s\S]*?<!--\/V-->/g,"")};
+const rules=m=>m=="oca"?RULES_O:RULES_G;
 var shown=[],anim=[],moveLock=false,lbOpen=true,myTok="";
 let R,code,me=-1,S,lastV=-1,tp,off=0,ans=false,autoV=-1,busy=false,prevPh="",prevPhT="",animFor=-1,animForT=-1,toV=-1,gxV=-1;
 const sv=()=>{try{localStorage.setItem("tf2",JSON.stringify({code,me,role:R}))}catch(e){}};
@@ -383,7 +383,7 @@ function host(){const s=S;M.className=s.ph=="lobby"?"":"w";syncShown(s);
   <div class=p>${s.t.map((t,i)=>`<div><span class=tkb style="--tc:${COL[i]}">${t.j?tokOf(s,i):""}</span> ${t.j?`<b>${esc(t.n)}</b> · ${esc(t.mb.join(", ")||"sin participantes")}`:"<i>esperando equipo…</i>"}</div>`).join("")}</div>
   ${loteH(s)}
   <button class=btn id=st ${j<1?"disabled":""}>Empezar con ${j} equipo${j==1?"":"s"}</button>
-  <div class=sub>Modo: <b>${s.mode=="oca"?"🪿 La Oca · "+s.goal+" casillas":"🧩 Clásico · "+s.goal+" gajos"}</b></div><details class=p><summary>📖 Cómo se juega</summary>${rules(s.mode,s.fqn>0)}</details>`;on("#st",()=>go("start"));loteWire(af);return}
+  <div class=sub>Modo: <b>${s.mode=="oca"?"🪿 La Oca · "+s.goal+" casillas":"🧩 Clásico · "+s.goal+" gajos"}</b></div><details class=p><summary>📖 Cómo se juega</summary>${rules(s.mode)}</details>`;on("#st",()=>go("start"));loteWire(af);return}
  if(s.ph=="end"){M.innerHTML=podium(s)+statsH(s)+`<button class=btn id=rm>🔁 Revancha (mismos equipos, preguntas nuevas)</button><button class="btn alt" onclick="home()">Nueva partida</button>`;on("#rm",()=>go("rematch"));return}
  if((s.ph=="ann"||s.ph=="spc")&&prevPh=="roll"&&s.d&&animFor!=s.v){animFor=s.v;prevPh=s.ph;moveLock=true;setTimeout(()=>{moveLock=false},4500);   // el dado gira antes del anuncio
   const s2=Object.assign({},s,{ph:"roll",d:0,m:"🎲 ¡Tirando el dado!"});
