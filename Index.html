@@ -160,7 +160,7 @@ const RULES_G=`<div class=rl>
 <li><b>Con el gajo ya no sumas puntos</b> en esa categoría.</li>
 <li><b>🛡️ Defensa:</b> si caes en la casilla dorada de un gajo que ya tienes, te toca una pregunta de nivel 2. Si la fallas, <b>pierdes el gajo</b> y sus puntos (y vuelves a poder sumar y comprarlo).</li></ul>
 <h4>🃏 Comodín y racha</h4><p>Cada equipo empieza con un <b>comodín 50/50</b>: en un test quita dos opciones incorrectas. Cada <b>4 aciertos seguidos 🔥</b> ganáis otro (se guardan como máximo 2).</p>
-<h4>🚫 Veto</h4><p>Solo si en la partida hay preguntas de la familia: acertar una da un <b>veto</b> (guardáis 1 como máximo). Se usa desde el móvil al inicio del turno del equipo que <b>va ganando</b>: pierde ese turno. No se puede vetar al mismo equipo dos turnos seguidos.</p>
+<h4>🚫 Veto</h4><p>Solo si en la partida hay preguntas de la familia: acertar una da un <b>veto</b> (guardáis 1 como máximo). Se usa desde el móvil al inicio del turno de <b>cualquier otro equipo</b>: pierde ese turno. No se puede vetar al mismo equipo dos turnos seguidos.</p>
 <h4>🏆 Final</h4><p>Gana el primero que consigue los gajos. Sale el podio y podéis pedir <b>revancha</b>.</p></div>`;
 const RULES_O=`<div class=rl>
 <h4>🎯 Objetivo</h4><p>Ser el primer equipo en llegar a la <b>meta 🏁</b> al final del camino.</p>
@@ -168,17 +168,17 @@ const RULES_O=`<div class=rl>
 <h4>🎲 Tu turno</h4><ul>
 <li>Tira el dado y tu ficha avanza casilla a casilla. Cada casilla es una categoría, y las preguntas se vuelven más difíciles según te acercas a la meta.</li>
 <li><b>Aciertas</b> → te quedas donde estás y <b>vuelves a tirar</b>.</li>
-<li><b>Fallas o se acaba el tiempo</b> → <b>retrocedes</b> 2, 3 o 4 casillas según el nivel y pasa el turno.</li></ul>
+<li><b>Fallas o se acaba el tiempo</b> → <b>retrocedes</b> 4, 3 o 2 casillas según el nivel (cuanto más fácil era la pregunta, más retrocedes) y pasa el turno.</li></ul>
 <h4>✨ Casillas especiales</h4><ul>
 <li>🪿 <b>Oca:</b> saltas a la siguiente oca y vuelves a tirar.</li>
 <li>🎲 <b>Dados:</b> vuelves a tirar.</li>
 <li>💀 <b>Calavera:</b> retrocedes 8 casillas y pasa el turno.</li></ul>
-<h4>🏁 La meta</h4><p>Al llegar hay que acertar una <b>pregunta final</b> difícil. Si fallas, retrocedes 3 casillas y lo intentas en otro turno.</p>
+<h4>🏁 La meta</h4><p>Al llegar hay que acertar una <b>pregunta final</b> difícil. Si fallas, retrocedes 2 casillas y lo intentas en otro turno.</p>
 <h4>❓ Tipos de pregunta</h4><ul>
 <li><b>Test</b> (geografía, ciencia, arte, cine, música, deportes), <b>Más o menos</b> y las <b>👨‍👩‍👧 preguntas de la familia</b> (si las hay): se leen en la pantalla y se responde en el móvil con el color o la forma. Tiempo límite de 25 a 45 segundos.</li>
 <li><b>Dinámicas</b> (mímica, dibujo, palabras prohibidas, preguntas rápidas y emojis): el juego elige quién actúa y <b>solo esa persona ve la palabra</b>. Los <b>otros equipos</b> también ven la palabra o la respuesta para comprobar si aciertan.</li></ul>
 <h4>🃏 Comodín y racha</h4><p>Cada equipo empieza con un <b>comodín 50/50</b>: en un test quita dos opciones incorrectas. Cada <b>4 aciertos seguidos 🔥</b> ganáis otro (se guardan como máximo 2).</p>
-<h4>🚫 Veto</h4><p>Solo si en la partida hay preguntas de la familia: acertar una da un <b>veto</b> (guardáis 1 como máximo). Se usa desde el móvil al inicio del turno del equipo que <b>va primero</b>: pierde ese turno. No se puede vetar al mismo equipo dos turnos seguidos.</p>
+<h4>🚫 Veto</h4><p>Solo si en la partida hay preguntas de la familia: acertar una da un <b>veto</b> (guardáis 1 como máximo). Se usa desde el móvil al inicio del turno de <b>cualquier otro equipo</b>: pierde ese turno. No se puede vetar al mismo equipo dos turnos seguidos.</p>
 <h4>🏆 Final</h4><p>Gana el primero que acierta la pregunta final en la meta. Sale el podio y podéis pedir <b>revancha</b>.</p></div>`;
 const rules=m=>m=="oca"?RULES_O:RULES_G;
 var shown=[],anim=[],moveLock=false,lbOpen=true,myTok="";
@@ -276,7 +276,7 @@ function cardH(s){const c=s.card,t=s.t[s.cur];
  h+=`<div class=sub>🎯 ${esc(c.pf||"Un jugador")} actúa. ${c.c=="mim"?"Sin hablar: ¡mímica!":c.c=="dib"?"Dibuja en papel, sin letras ni números.":"Sus compañeros adivinan sin que diga las palabras prohibidas."}</div>`;
  if(c.c=="pro")h+=`<div class=sub>🚫 Palabras prohibidas</div><div class=fb>${c.fb.split(",").map(x=>`<span>${esc(x)}</span>`).join("")}</div>`;
  return h}
-const vetoH=s=>s.r&&s.r.vg>0?`<div class=sub>🚫 ¡Ganáis un VETO! Usadlo al inicio del turno del equipo que va ganando</div>`:s.r&&s.r.vg<0?`<div class=sub>🚫 Ya guardáis un veto (máximo 1)</div>`:"";
+const vetoH=s=>s.r&&s.r.vg>0?`<div class=sub>🚫 ¡Ganáis un VETO! Usadlo al inicio del turno de otro equipo</div>`:s.r&&s.r.vg<0?`<div class=sub>🚫 Ya guardáis un veto (máximo 1)</div>`:"";
 const streakH0=s=>s.r&&s.r.rc>0?`<div class=sub>🔥 ¡Racha de ${s.r.rc}! Ganáis un comodín 🃏</div>`:s.r&&s.r.rc<0?`<div class=sub>🔥 ¡Racha de ${-s.r.rc}! Ya tenéis 2 comodines (el máximo)</div>`:"";
 const streakH=s=>streakH0(s)+vetoH(s);
 function resH(s){const c=s.card;let h=`<div class="res ${s.r.ok?"good":"bad"}">${esc(s.m)}</div>${streakH(s)}`;
@@ -405,7 +405,7 @@ function team(){const s=S,t=s.t[me],my=s.cur==me,c=s.card;M.className="";
 else if(s.ph=="vet"){const v=s.vet||{},mine=v.to==me,by=v.by==me;h+=`<div class=bigemo style="font-size:64px">🚫</div><div class=qt>${mine?"⛔ ¡Os han vetado!":by?"¡Veto usado!":"¡Veto!"}</div><p>${esc(s.m)}</p>`+(my?"<b>¡Ahora os toca a vosotros!</b><button class=btn id=gx>Continuar ▶</button>":"Ahora juega <b>"+esc(s.t[s.cur].n)+"</b>")}
  else if(s.ph=="rank")h+="📊 Clasificación en la pantalla central<br><b>Vais "+(s.rk.indexOf(me)+1)+".º</b><br>"+(my?"¡Ahora os toca a vosotros!<button class=btn id=gx>Continuar ▶</button>":"Ahora juega <b>"+esc(s.t[s.cur].n)+"</b>");
  else if(!my){h+=`Turno de <b>${esc(s.t[s.cur].n)}</b><br>${esc(s.m)}<br>${s.ph=="card"?"👀 Mirad la pantalla central":""}`;
-  if(s.vk)h+=`<div class=sub style="margin-top:10px">🚫 Tenéis un veto y ${esc(s.t[s.cur].n)} va ganando</div><button class="btn buy" id=vt>🚫 Vetar a ${esc(s.t[s.cur].n)} (pierde el turno)</button>`;
+  if(s.vk)h+=`<div class=sub style="margin-top:10px">🚫 Tenéis un veto: podéis usarlo contra ${esc(s.t[s.cur].n)}</div><button class="btn buy" id=vt>🚫 Vetar a ${esc(s.t[s.cur].n)} (pierde el turno)</button>`;
   if(s.ph=="card"&&s.pv&&s.pv.o&&s.pv.a!=null)h+=`<div class=sub style="margin-top:10px">❓ ${esc(c.q||"")}</div><div class=sub>🤫 La respuesta correcta es:</div><div class=word>${esc(s.pv.a)}</div><div class=sub>No se la digáis: solo para comprobar si aciertan</div>`;
   else if(s.ph=="card"&&s.pv&&s.pv.o)h+=`<div class=sub style="margin-top:10px">🤫 La palabra que tienen que adivinar es:</div><div class=word>${esc(s.pv.w)}</div>${s.pv.f?`<div>🚫 No pueden decir: <b>${esc(s.pv.f)}</b></div>`:""}<div class=sub>No se lo digáis: solo para comprobar si aciertan</div>`}
  else if(s.ph=="roll")h+=`${esc(s.m)}<button class=btn id=ro>🎲 Tirar el dado</button>`+(isO(s)?[]:WEDGE).map((w,j)=>!t.w[j]&&t.pt[j]>=100?`<button class="btn buy" data-b=${j}>🛒 Comprar gajo ${CAT[w][0]} (100 pts)</button>`:"").join("");
