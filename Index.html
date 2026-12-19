@@ -151,7 +151,7 @@ const RULES_G=`<div class=rl>
 <h4>❓ Tipos de pregunta</h4><ul>
 <li><b>Test</b> (geografía, ciencia, arte, cine, música y deportes): se lee en la pantalla y se responde en el móvil con el color o la forma. Hay 3 niveles de dificultad (★ ★★ ★★★) y tiempo límite de 25 a 45 segundos.</li>
 <li><b>Más o menos:</b> dos opciones, ¿cuál es más grande, antiguo, alto…?</li>
-<li><b>👨‍👩‍👧 Recuerdos de la familia:</b> si los equipos han escrito preguntas sobre la familia (o se ha cargado un lote), salen mezcladas en casillas normales, como un test. No dan puntos ni gajos, pero cuentan para la racha.</li>
+<li><b>👨‍👩‍👧 Recuerdos de la familia:</b> si los equipos han escrito preguntas sobre la familia (o se ha cargado un lote), salen mezcladas en casillas normales, como un test. No dan puntos ni gajos, pero cuentan para la racha.<!--V--> Y si <b>aciertas</b> una, ganas un <b>🚫 veto</b> (ver abajo).<!--/V--></li>
 <li><b>Dinámicas</b> (mímica, dibujo, palabras prohibidas, preguntas rápidas y emojis): el juego elige quién del equipo actúa y <b>solo esa persona ve la palabra</b>; sus compañeros adivinan. Los <b>otros equipos</b> también ven la palabra o la respuesta para comprobar si aciertan.</li></ul>
 <h4>⭐ Gajos y puntos</h4><ul>
 <li>Acertar un test da <b>puntos</b> en esa categoría: 25, 50 o 75 según el nivel.</li>
@@ -160,6 +160,7 @@ const RULES_G=`<div class=rl>
 <li><b>Con el gajo ya no sumas puntos</b> en esa categoría.</li>
 <li><b>🛡️ Defensa:</b> si caes en la casilla dorada de un gajo que ya tienes, te toca una pregunta de nivel 2. Si la fallas, <b>pierdes el gajo</b> y sus puntos (y vuelves a poder sumar y comprarlo).</li></ul>
 <h4>🃏 Comodín y racha</h4><p>Cada equipo empieza con un <b>comodín 50/50</b>: en un test quita dos opciones incorrectas. Cada <b>4 aciertos seguidos 🔥</b> ganáis otro (se guardan como máximo 2).</p>
+<!--V--><h4>🚫 Veto</h4><p>Acertar una pregunta de la familia da un <b>veto</b> (guardáis 1 como máximo). Se usa desde el móvil al inicio del turno del equipo que <b>va ganando</b>: pierde ese turno. No se puede vetar al mismo equipo dos turnos seguidos.</p><!--/V-->
 <h4>🏆 Final</h4><p>Gana el primero que consigue los gajos. Sale el podio y podéis pedir <b>revancha</b>.</p></div>`;
 const RULES_O=`<div class=rl>
 <h4>🎯 Objetivo</h4><p>Ser el primer equipo en llegar a la <b>meta 🏁</b> al final del camino.</p>
@@ -177,8 +178,9 @@ const RULES_O=`<div class=rl>
 <li><b>Test</b> (geografía, ciencia, arte, cine, música, deportes), <b>Más o menos</b> y las <b>👨‍👩‍👧 preguntas de la familia</b> (si las hay): se leen en la pantalla y se responde en el móvil con el color o la forma. Tiempo límite de 25 a 45 segundos.</li>
 <li><b>Dinámicas</b> (mímica, dibujo, palabras prohibidas, preguntas rápidas y emojis): el juego elige quién actúa y <b>solo esa persona ve la palabra</b>. Los <b>otros equipos</b> también ven la palabra o la respuesta para comprobar si aciertan.</li></ul>
 <h4>🃏 Comodín y racha</h4><p>Cada equipo empieza con un <b>comodín 50/50</b>: en un test quita dos opciones incorrectas. Cada <b>4 aciertos seguidos 🔥</b> ganáis otro (se guardan como máximo 2).</p>
+<!--V--><h4>🚫 Veto</h4><p>Acertar una pregunta de la familia da un <b>veto</b> (guardáis 1 como máximo). Se usa desde el móvil al inicio del turno del equipo que <b>va primero</b>: pierde ese turno. No se puede vetar al mismo equipo dos turnos seguidos.</p><!--/V-->
 <h4>🏆 Final</h4><p>Gana el primero que acierta la pregunta final en la meta. Sale el podio y podéis pedir <b>revancha</b>.</p></div>`;
-const rules=m=>m=="oca"?RULES_O:RULES_G;
+const rules=(m,f)=>{const t=m=="oca"?RULES_O:RULES_G;return f?t.replace(/<!--\/?V-->/g,""):t.replace(/<!--V-->[\s\S]*?<!--\/V-->/g,"")};
 var shown=[],anim=[],moveLock=false,lbOpen=true,myTok="";
 let R,code,me=-1,S,lastV=-1,tp,off=0,ans=false,autoV=-1,busy=false,prevPh="",prevPhT="",animFor=-1,animForT=-1,toV=-1,gxV=-1;
 const sv=()=>{try{localStorage.setItem("tf2",JSON.stringify({code,me,role:R}))}catch(e){}};
@@ -274,7 +276,9 @@ function cardH(s){const c=s.card,t=s.t[s.cur];
  h+=`<div class=sub>🎯 ${esc(c.pf||"Un jugador")} actúa. ${c.c=="mim"?"Sin hablar: ¡mímica!":c.c=="dib"?"Dibuja en papel, sin letras ni números.":"Sus compañeros adivinan sin que diga las palabras prohibidas."}</div>`;
  if(c.c=="pro")h+=`<div class=sub>🚫 Palabras prohibidas</div><div class=fb>${c.fb.split(",").map(x=>`<span>${esc(x)}</span>`).join("")}</div>`;
  return h}
-const streakH=s=>s.r&&s.r.rc>0?`<div class=sub>🔥 ¡Racha de ${s.r.rc}! Ganáis un comodín 🃏</div>`:s.r&&s.r.rc<0?`<div class=sub>🔥 ¡Racha de ${-s.r.rc}! Ya tenéis 2 comodines (el máximo)</div>`:"";
+const vetoH=s=>s.r&&s.r.vg>0?`<div class=sub>🚫 ¡Ganáis un VETO! Usadlo al inicio del turno del equipo que va ganando</div>`:s.r&&s.r.vg<0?`<div class=sub>🚫 Ya guardáis un veto (máximo 1)</div>`:"";
+const streakH0=s=>s.r&&s.r.rc>0?`<div class=sub>🔥 ¡Racha de ${s.r.rc}! Ganáis un comodín 🃏</div>`:s.r&&s.r.rc<0?`<div class=sub>🔥 ¡Racha de ${-s.r.rc}! Ya tenéis 2 comodines (el máximo)</div>`:"";
+const streakH=s=>streakH0(s)+vetoH(s);
 function resH(s){const c=s.card;let h=`<div class="res ${s.r.ok?"good":"bad"}">${esc(s.m)}</div>${streakH(s)}`;
  if(isQ(c.c))h+=`<div class=qt>${esc(c.q)}</div>${optsH(c,true)}`;
  else h+=`<div class=sub>${isF(c.c)?"La respuesta era":"La palabra era"}</div><div class=huge>${esc(c.rw)}</div>`;
@@ -284,6 +288,7 @@ function stage(s){const c=s.card,t=s.t[s.cur];let h=`<div class=stage>`;
  else if(s.ph=="ann")h+=annH(s);
  else if(s.ph=="card")h+=chip(c)+cardH(s);
  else if(s.ph=="rank")h+=rankH(s)+`<button class="btn alt" id=gx>Continuar ▶</button>`;
+ else if(s.ph=="vet")h+=vetH(s)+`<button class="btn alt" id=gx>Continuar ▶</button>`;
  else if(s.ph=="res")h+=chip(c)+resH(s)+`<button class="btn alt" id=nx>Continuar ▶</button>`;
  else if(s.ph=="spc")h+=`<div class=sub>${tokOf(s,s.cur)} ${esc(t.n)}</div><div class="res ${s.r&&s.r.ok?"good":"bad"}" style="font-size:clamp(20px,calc(var(--u)*3),48px)">${esc(s.sp?s.sp.m:"")}</div><button class="btn alt" id=nx>Continuar ▶</button>`;
  return h+`</div>`}
@@ -338,6 +343,8 @@ function podium(s){const r=s.rk,m=["🥇","🥈","🥉"],ht=s.t.length>=4?[120,9
  return `<div class=stage><div class=huge>🏆 ¡Gana ${esc(s.win)}!</div><div style="display:flex;align-items:flex-end;gap:8px">${col(1)}${col(0)}${col(2)}</div>`+
   r.slice(3).map((i,j)=>`<div class=sub>${j+4}.º ${esc(s.t[i].n)} · ${sc(s.t[i])}</div>`).join("")+`</div>`}
 
+function vetH(s){const v=s.vet||{},a=s.t[v.by],b=s.t[v.to];if(!a||!b)return"";
+ return `<div class=bigemo>🚫</div><div class=huge>¡VETO!</div><div class=qt>${tokOf(s,v.by)} ${esc(a.n)} veta a ${tokOf(s,v.to)} ${esc(b.n)}</div><div class=sub>${esc(b.n)} pierde este turno</div><div class=sub>Ahora juega <b style="color:${COL[s.cur]}">${esc(s.t[s.cur].n)}</b></div>`}
 function rankH(s){const v=t=>isO(s)?t.p:sum(t)*100+tot(t),mx=Math.max(1,...s.t.map(v));
  return `<div class=huge>📊 Clasificación</div>`+s.rk.map((i,j)=>{const t=s.t[i];return `<div class=rw><span class=rp>${["🥇","🥈","🥉"][j]||(j+1)+"."}</span><div class=rt><div class=rb style="width:${Math.max(40,Math.round(v(t)/mx*100))}%;background:${COL[i]}">${tokOf(s,i)} ${esc(t.n)}</div></div><span class=rs>${isO(s)?"casilla "+t.p+"/"+s.goal:sum(t)+"/"+(s.goal||6)+" · "+tot(t)+" pts"}</span></div>`}).join("")+`<div class=sub>Ahora juega <b style="color:${COL[s.cur]}">${esc(s.t[s.cur].n)}</b></div>`}
 var fqd=["","","","",""],fqOpen=false;
@@ -376,7 +383,7 @@ function host(){const s=S;M.className=s.ph=="lobby"?"":"w";syncShown(s);
   <div class=p>${s.t.map((t,i)=>`<div><span class=tkb style="--tc:${COL[i]}">${t.j?tokOf(s,i):""}</span> ${t.j?`<b>${esc(t.n)}</b> · ${esc(t.mb.join(", ")||"sin participantes")}`:"<i>esperando equipo…</i>"}</div>`).join("")}</div>
   ${loteH(s)}
   <button class=btn id=st ${j<1?"disabled":""}>Empezar con ${j} equipo${j==1?"":"s"}</button>
-  <div class=sub>Modo: <b>${s.mode=="oca"?"🪿 La Oca · "+s.goal+" casillas":"🧩 Clásico · "+s.goal+" gajos"}</b></div><details class=p><summary>📖 Cómo se juega</summary>${rules(s.mode)}</details>`;on("#st",()=>go("start"));loteWire(af);return}
+  <div class=sub>Modo: <b>${s.mode=="oca"?"🪿 La Oca · "+s.goal+" casillas":"🧩 Clásico · "+s.goal+" gajos"}</b></div><details class=p><summary>📖 Cómo se juega</summary>${rules(s.mode,s.fqn>0)}</details>`;on("#st",()=>go("start"));loteWire(af);return}
  if(s.ph=="end"){M.innerHTML=podium(s)+statsH(s)+`<button class=btn id=rm>🔁 Revancha (mismos equipos, preguntas nuevas)</button><button class="btn alt" onclick="home()">Nueva partida</button>`;on("#rm",()=>go("rematch"));return}
  if((s.ph=="ann"||s.ph=="spc")&&prevPh=="roll"&&s.d&&animFor!=s.v){animFor=s.v;prevPh=s.ph;moveLock=true;setTimeout(()=>{moveLock=false},4500);   // el dado gira antes del anuncio
   const s2=Object.assign({},s,{ph:"roll",d:0,m:"🎲 ¡Tirando el dado!"});
@@ -384,7 +391,7 @@ function host(){const s=S;M.className=s.ph=="lobby"?"":"w";syncShown(s);
   const el=document.querySelector(".mid .dice");if(el)spin(el,s.d,()=>{moveLock=false;if(R=="host"&&S&&(S.ph=="ann"||S.ph=="spc"))host()},14);else{moveLock=false;host();}return}
  M.innerHTML=`<div class=g><div>${board(s)}</div><div class="side${s.t.length>=4?" many":""}${s.t.length>=5?" many5":""}">${stage(s)}${s.ph=="ann"?`<button class="btn alt" id=rd>▶ Mostrar la pregunta</button>`:""}${s.ph=="ann"||s.ph=="card"?`<button class="btn alt" id=sk style="font-size:13px;padding:6px 10px;opacity:.7">↻ Cambiar pregunta</button>`:""}${score(s)}</div></div>`;
  on("#nx",()=>go("next"));on("#rd",()=>go("ready"));on("#gx",()=>go("go"));on("#sk",()=>go("skip"));prevPh=s.ph;
- if(s.ph=="rank"&&gxV!=s.v){gxV=s.v;const v=s.v;setTimeout(()=>{if(S&&S.v==v&&S.ph=="rank")go("go")},7000)}
+ if((s.ph=="rank"||s.ph=="vet")&&gxV!=s.v){gxV=s.v;const v=s.v,w=s.ph=="vet"?8000:7000;setTimeout(()=>{if(S&&S.v==v&&(S.ph=="rank"||S.ph=="vet"))go("go")},w)}
  if((s.ph=="res"||s.ph=="spc")&&autoV!=s.v){autoV=s.v;const v=s.v,w=s.ph=="spc"?7000:9000;setTimeout(()=>{if(S&&S.v==v&&(S.ph=="res"||S.ph=="spc"))go("next")},w)}}
 
 function team(){const s=S,t=s.t[me],my=s.cur==me,c=s.card;M.className="";
@@ -392,11 +399,13 @@ function team(){const s=S,t=s.t[me],my=s.cur==me,c=s.card;M.className="";
   M.innerHTML=`<div class=p style="text-align:center"><div class=dice id=dd style="font-size:100px">🎲</div><div class=sub>¡Tirando el dado!</div></div>`;
   {const ex=(s.mv&&s.mv.length>1?Math.min(10,Math.abs(s.mv[1]-s.mv[0])):0),w=(s.d+ex)*270+700;
   spin($("#dd"),s.d,()=>{const q=$(".sub");if(q)q.textContent="Moviendo la ficha…";setTimeout(()=>{if(S&&(S.ph=="ann"||S.ph=="spc")&&R=="team")team()},w)},14);return}}
- let h=`<div class=hd><span class=tkb style="--tc:${COL[me]}">${tokOf(s,me)}</span><b>${esc(t.n)}</b> <span>${isO(s)?"🏁 "+t.p+"/"+s.goal:sum(t)+"/"+(s.goal||6)}</span> <span title="comodines">🃏${t.cm||0}</span>${t.sk>0?` <span title="racha">🔥${t.sk}</span>`:""}</div>${isO(s)?"":wedges(t)}<div class=p>`;
+ let h=`<div class=hd><span class=tkb style="--tc:${COL[me]}">${tokOf(s,me)}</span><b>${esc(t.n)}</b> <span>${isO(s)?"🏁 "+t.p+"/"+s.goal:sum(t)+"/"+(s.goal||6)}</span> <span title="comodines">🃏${t.cm||0}</span>${t.vt>0?` <span title="veto">🚫${t.vt}</span>`:""}${t.sk>0?` <span title="racha">🔥${t.sk}</span>`:""}</div>${isO(s)?"":wedges(t)}<div class=p>`;
  if(s.ph=="lobby")h+=`Esperando a que empiece la partida…<br><small>${esc(t.mb.join(", "))}</small>`+famH(s);
  else if(s.ph=="end")h+=`🏆 Gana ${esc(s.win)}<br>Vosotros: ${s.rk.indexOf(me)+1}.º puesto`+statsH(s);
+else if(s.ph=="vet"){const v=s.vet||{},mine=v.to==me,by=v.by==me;h+=`<div class=bigemo style="font-size:64px">🚫</div><div class=qt>${mine?"⛔ ¡Os han vetado!":by?"¡Veto usado!":"¡Veto!"}</div><p>${esc(s.m)}</p>`+(my?"<b>¡Ahora os toca a vosotros!</b><button class=btn id=gx>Continuar ▶</button>":"Ahora juega <b>"+esc(s.t[s.cur].n)+"</b>")}
  else if(s.ph=="rank")h+="📊 Clasificación en la pantalla central<br><b>Vais "+(s.rk.indexOf(me)+1)+".º</b><br>"+(my?"¡Ahora os toca a vosotros!<button class=btn id=gx>Continuar ▶</button>":"Ahora juega <b>"+esc(s.t[s.cur].n)+"</b>");
  else if(!my){h+=`Turno de <b>${esc(s.t[s.cur].n)}</b><br>${esc(s.m)}<br>${s.ph=="card"?"👀 Mirad la pantalla central":""}`;
+  if(s.vk)h+=`<div class=sub style="margin-top:10px">🚫 Tenéis un veto y ${esc(s.t[s.cur].n)} va ganando</div><button class="btn buy" id=vt>🚫 Vetar a ${esc(s.t[s.cur].n)} (pierde el turno)</button>`;
   if(s.ph=="card"&&s.pv&&s.pv.o&&s.pv.a!=null)h+=`<div class=sub style="margin-top:10px">❓ ${esc(c.q||"")}</div><div class=sub>🤫 La respuesta correcta es:</div><div class=word>${esc(s.pv.a)}</div><div class=sub>No se la digáis: solo para comprobar si aciertan</div>`;
   else if(s.ph=="card"&&s.pv&&s.pv.o)h+=`<div class=sub style="margin-top:10px">🤫 La palabra que tienen que adivinar es:</div><div class=word>${esc(s.pv.w)}</div>${s.pv.f?`<div>🚫 No pueden decir: <b>${esc(s.pv.f)}</b></div>`:""}<div class=sub>No se lo digáis: solo para comprobar si aciertan</div>`}
  else if(s.ph=="roll")h+=`${esc(s.m)}<button class=btn id=ro>🎲 Tirar el dado</button>`+(isO(s)?[]:WEDGE).map((w,j)=>!t.w[j]&&t.pt[j]>=100?`<button class="btn buy" data-b=${j}>🛒 Comprar gajo ${CAT[w][0]} (100 pts)</button>`:"").join("");
@@ -414,7 +423,7 @@ function team(){const s=S,t=s.t[me],my=s.cur==me,c=s.card;M.className="";
  const ae2=document.activeElement,af2=s.ph=="lobby"&&ae2&&ae2.classList&&ae2.classList.contains("fqi")?+ae2.dataset.i:-1;
  M.innerHTML=h+`</div>`+(s.ph=="lobby"||s.ph=="end"?"":lboard(s));if(s.ph=="lobby")famWire(af2);
  {const d=$("#lbd");if(d)d.ontoggle=()=>{lbOpen=d.open}}
- on("#ro",()=>go("roll"));on("#rd",()=>go("ready"));on("#rv",()=>go("reveal"));on("#nx",()=>go("next"));on("#ff",()=>go("fifty"));on("#gx",()=>go("go"));on("#sa",()=>{ans=true;team()});
+ on("#ro",()=>go("roll"));on("#rd",()=>go("ready"));on("#rv",()=>go("reveal"));on("#nx",()=>go("next"));on("#ff",()=>go("fifty"));on("#gx",()=>go("go"));on("#sa",()=>{ans=true;team()});on("#vt",()=>{if(confirm("¿Vetar a "+S.t[S.cur].n+"? Perderá este turno."))go("veto")});
  document.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>go("buy",+b.dataset.b));
  document.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>go("ans",+b.dataset.x));
  document.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>go("judge",b.dataset.j=="1"));prevPhT=s.ph}
