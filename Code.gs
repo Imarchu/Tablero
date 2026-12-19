@@ -18,7 +18,7 @@ const PTS = [0, 25, 50, 75];                                      // puntos por 
 const TOK = ["🐶", "🐱", "🦊", "🐼", "🦁", "🐸", "🐙", "🦄", "🚀", "⚽", "🎩", "🍕"];
 // MODO OCA: casillas del camino según la duración elegida (corta / normal / larga)
 const CATN = { geo: "🌍", cie: "🔬", art: "🎨", cin: "🎬", mus: "🎵", dep: "⚽" };
-const RACHA = 4, CM_MAX = 2;             // comodín: cada 4 aciertos seguidos se gana otro, y como mucho se guardan 2
+const RACHA = 5, CM_MAX = 2;             // comodín: cada 5 aciertos seguidos se gana otro, y como mucho se guardan 2
 const FAM_PROB = 0.25;
 const FQ_TEAM = 5, FQ_MAX = 60;           // preguntas de la familia: máximo por equipo (desde el móvil) y en total (incluye las del lote cargado)                    // probabilidad de que una casilla normal saque una pregunta de la familia (si las hay)
 // VETO: quien acierta una pregunta de la familia gana un veto (máximo 1). Se usa en la pantalla de clasificación, justo antes de que juegue otro equipo: pierde ese turno.
