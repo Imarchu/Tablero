@@ -45,7 +45,7 @@ const allEvery = s => Math.max(6, 2 * na(s));
 const NOACT = { mim: "cin", dib: "art", pro: "mus" };
 // DUELO: dos casillas ⚔️ del tablero. El equipo que cae elige un gajo que le falta; se sortea un rival; los dos contestan a la vez y gana el que acierta (si aciertan los dos, el más rápido)
 const DUEL_P = 0.10, DUEL_SPIN = 7000;   // probabilidad de duelo al caer en una casilla normal de temática (no dorada) y duración del sorteo del rival (ms)
-const DUEL_T = 25, DUEL_PRE = 3, DUEL_NEXT = 6, DUEL_ROUNDS = 6;   // como una tanda de penaltis: preguntas de nivel 1, 2 y 3 (y 3 hasta el final) hasta que uno falle y el otro no
+const DUEL_T = 25, DUEL_PRE = 3, DUEL_NEXT = 6, DUEL_MID = 5, DUEL_ROUNDS = 6;   // como una tanda de penaltis: preguntas de nivel 1, 2 y 3 (y 3 hasta el final) hasta que uno falle y el otro no
 const duelOn = s => s.mode != "oca" && s.du !== 0 && na(s) > 1;
 const DEF_LEVEL = 2;                    // nivel de la pregunta al caer en TU casilla de gajo ya conseguido: si fallas, pierdes ese gajo
 const OCA_LEN = { 3: 45, 4: 63, 6: 90 };
@@ -194,7 +194,7 @@ function getState(c, me, v) {
   let du = null;
   if (s.dq) {
     const d = s.dq, now = Date.now();
-    du = { ch: d.ch, rv: d.rv, cand: d.cand || [], sp0: d.sp0 || 0, sp1: d.sp1 || 0, w: d.w, rd: d.rd, l: d.l || 1, nr: DUEL_ROUNDS, rdy: Object.keys(d.rdy).map(Number), mr: me >= 0 && !!d.rdy[me], t0: d.t0, dl: d.dl, done: d.done, win: d.win, kind: d.kind, fin: d.fin, note: d.note || "", ansd: Object.keys(d.a).map(Number), mine: me >= 0 && d.a[me] ? d.a[me].r : null, res: d.done ? d.res : null };
+    du = { ch: d.ch, rv: d.rv, cand: d.cand || [], sp0: d.sp0 || 0, sp1: d.sp1 || 0, w: d.w, rd: d.rd, l: d.l || 1, nr: DUEL_ROUNDS, rdy: Object.keys(d.rdy).map(Number), mr: me >= 0 && !!d.rdy[me], ask: d.ord ? d.ord[d.sq] : d.ch, sq: d.sq || 0, pv: d.pv || null, t0: d.t0, dl: d.dl, done: d.done, win: d.win, kind: d.kind, fin: d.fin, note: d.note || "", ansd: Object.keys(d.a).map(Number), mine: me >= 0 && d.a[me] ? d.a[me].r : null, res: d.done ? d.res : null };
     if (d.w >= 0 && ((d.t0 && now >= d.t0) || d.done)) { const it = bk(WEDGE[d.w], d.l)[d.qi].split("|"); du.q = it[0]; du.o = d.o.map(j => it[1 + j]); if (d.done) du.rc = d.o.indexOf(0); }
   }
   return { v: s.v, now: Date.now(), ac: s.ac === 0 ? 0 : 1, du: duelOn(s) ? 1 : 0, dsw: s.du === 0 ? 0 : 1, dq: du, al: al, goal: s.goal || 6, mode: s.mode || "gajos", sp: s.sp || null, mv: s.mv || null, mvt: s.mvt, ph: s.ph, cur: s.cur, m: s.m, d: s.d, r: s.r, win: s.win, rk: s.rk, t: s.t, card: card, pv: pv, vk: canVeto(s, me) ? 1 : 0, vwin: vwin(s) ? 1 : 0, ts: s.ts || 0, vet: s.ph == "vet" ? (s.vet || null) : null, fqn: (s.fq || []).length, lote: s.lote || "", fqm: (me >= 0 && s.ph == "lobby") ? (s.fq || []).map((q, i) => (s.fqa || [])[i] === me ? { i: i, q: q } : null).filter(Boolean) : null, st: s.ph == "end" && s.st ? { t: s.st, f: s.sm && s.sm.f, m: s.sm && s.sm.m } : null };
@@ -242,8 +242,9 @@ function startDuel(s, w) {
   const cand = s.t.map((_, i) => i).filter(i => i != s.cur && !s.t[i].out && (ch.w[w] ? (!s.t[i].w[w] && cnt(s.t[i]) + 1 < goal) : (s.t[i].w[w] || cnt(s.t[i]) + 1 < goal)));
   if (!cand.length) return false;                          // nunca dos equipos con ese gajo; si no hay rival válido, pregunta normal
   const now = Date.now();
-  s.dq = { ch: s.cur, rv: cand[Math.floor(Math.random() * cand.length)], cand: cand, w: w, rd: 1, rdy: {}, a: {}, t0: 0, dl: 0, done: 0, win: -1, kind: "", note: "", fin: -1, res: null, sp0: now, sp1: now + (cand.length > 1 ? DUEL_SPIN : 2500) };
+  s.dq = { ch: s.cur, rv: cand[Math.floor(Math.random() * cand.length)], cand: cand, w: w, rd: 1, sq: 0, ord: [], rr: [], pv: null, rdy: {}, a: {}, t0: 0, dl: 0, done: 0, win: -1, kind: "", note: "", fin: -1, res: null, sp0: now, sp1: now + (cand.length > 1 ? DUEL_SPIN : 2500) };
   s.ph = "duel"; s.card = null; s.r = null; s.sp = null; s.mv = null;
+  s.dq.ord = [s.dq.ch, s.dq.rv];                        // tanda de penaltis: primero contesta uno y luego el otro, cada uno con su pregunta; en cada ronda empieza el contrario
   duelQuestion(s);
   s.m = "⚔️ ¡DUELO! " + s.t[s.dq.ch].n + " vs " + s.t[s.dq.rv].n + " por el gajo " + CATN[WEDGE[w]];
   return true;
@@ -253,17 +254,29 @@ function duelEnd(s, win, kind, msg) {
   const goal = s.goal || 6;
   [d.ch, d.rv].forEach(i => { if (s.t[i].w.reduce((q, z) => q + z, 0) >= goal) d.fin = i; });
 }
+function resolveSub(s) {                                   // un equipo ha respondido (o se le ha acabado el tiempo)
+  const d = s.dq, t = d.ord[d.sq], x = d.a[t], ok = !!x && d.o[x.r] == 0;
+  d.rr[d.sq] = { t: t, r: x ? x.r : -1, ok: ok, ms: x ? x.ms : 0 };
+  if (d.sq == 0) {                                         // ahora le toca al otro, con otra pregunta del mismo nivel
+    const sol = bk(WEDGE[d.w], d.l)[d.qi].split("|")[1], nx = d.ord[1];
+    d.sq = 1; d.pv = { t: t, ok: ok };
+    d.note = (ok ? "✅ ¡" + s.t[t].n + " acierta!" : "❌ " + s.t[t].n + " falla (era «" + sol + "»).") + " Ahora contesta " + s.t[nx].n + " con otra pregunta.";
+    duelQuestion(s); d.t0 = Date.now() + DUEL_MID * 1000; d.dl = d.t0 + DUEL_T * 1000;
+    s.m = "⚔️ Turno de " + s.t[nx].n; return;
+  }
+  resolveDuel(s);
+}
 function resolveDuel(s) {
   const d = s.dq, ch = s.t[d.ch], rv = s.t[d.rv], w = d.w, g = CATN[WEDGE[w]];
-  const rows = [d.ch, d.rv].map(i => { const x = d.a[i], ok = !!x && d.o[x.r] == 0; return { t: i, r: x ? x.r : -1, ok: ok, ms: x ? x.ms : 0 }; });
+  const rows = [d.ch, d.rv].map(i => d.rr.filter(r => r.t == i)[0] || { t: i, r: -1, ok: false, ms: 0 });
   d.res = rows;
   const A = rows[0], B = rows[1];
   let winner = -1;
   if (A.ok && !B.ok) winner = d.ch; else if (B.ok && !A.ok) winner = d.rv;      // gana quien acierta cuando el otro falla (si los dos aciertan o fallan, sigue la tanda)
   if (winner < 0) {
     if (d.rd >= DUEL_ROUNDS) { duelEnd(s, -1, "draw", "⚔️ Tras " + DUEL_ROUNDS + " rondas siguen igualados: el duelo queda en tablas y todo sigue igual"); return; }
-    const sol = bk(WEDGE[w], d.l)[d.qi].split("|")[1];
-    d.rd++; d.note = (A.ok && B.ok ? "✅ ¡Los dos aciertan! Sube el nivel." : "❌ Los dos fallan (era «" + sol + "»). Otra pregunta.") + " Ronda " + d.rd + " de " + DUEL_ROUNDS;
+    d.rd++; d.sq = 0; d.ord = [d.ord[1], d.ord[0]]; d.rr = []; d.pv = null;     // nueva ronda: empieza el otro equipo
+    d.note = (A.ok && B.ok ? "✅ ¡Los dos aciertan! Sube el nivel." : "❌ Los dos fallan. Otra ronda.") + " Ronda " + d.rd + " de " + DUEL_ROUNDS + ": empieza " + s.t[d.ord[0]].n;
     duelQuestion(s); d.t0 = Date.now() + DUEL_NEXT * 1000; d.dl = d.t0 + DUEL_T * 1000;     // la siguiente pregunta empieza sola
     s.m = "⚔️ Siguen igualados: ¡ronda " + d.rd + "!"; return;
   }
@@ -410,11 +423,11 @@ function act(c, me, a, x) {
       if (s.dq.rdy[s.dq.ch] && s.dq.rdy[s.dq.rv]) { s.dq.t0 = Date.now() + DUEL_PRE * 1000; s.dq.dl = s.dq.t0 + DUEL_T * 1000; }
     } else if (s.ph == "duel" && s.dq && !s.dq.done && s.dq.w >= 0 && !s.dq.t0 && Date.now() >= s.dq.sp1 - 300 && me == -1 && a == "dgo") {
       s.dq.t0 = Date.now() + DUEL_PRE * 1000; s.dq.dl = s.dq.t0 + DUEL_T * 1000;
-    } else if (s.ph == "duel" && s.dq && !s.dq.done && s.dq.t0 && a == "dans" && (me == s.dq.ch || me == s.dq.rv) && !s.dq.a[me] && Date.now() >= s.dq.t0 && Date.now() <= s.dq.dl + 800 && x >= 0 && x < 4) {
+    } else if (s.ph == "duel" && s.dq && !s.dq.done && s.dq.t0 && a == "dans" && me == s.dq.ord[s.dq.sq] && !s.dq.a[me] && Date.now() >= s.dq.t0 && Date.now() <= s.dq.dl + 800 && x >= 0 && x < 4) {
       s.dq.a[me] = { r: +x, ms: Date.now() - s.dq.t0 };
-      if (s.dq.a[s.dq.ch] && s.dq.a[s.dq.rv]) resolveDuel(s);
+      resolveSub(s);
     } else if (s.ph == "duel" && s.dq && !s.dq.done && s.dq.t0 && a == "dtimeout" && Date.now() >= s.dq.dl + 800) {
-      resolveDuel(s);
+      resolveSub(s);
     } else if (s.ph == "duel" && s.dq && s.dq.done && a == "go") {
       const d = s.dq; s.dq = null; s.m = "";
       if (d.fin >= 0) finish(s, d.fin);
