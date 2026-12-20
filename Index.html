@@ -135,7 +135,7 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",
 // emoji, nombre, color de fondo, color de texto
 const CAT={geo:["🌍","Geografía e historia","#3b82f6","#fff"],cie:["🔬","Ciencia y naturaleza","#22c55e","#fff"],art:["🎨","Arte y literatura","#a855f7","#fff"],
  cin:["🎬","Cine y televisión","#f97316","#fff"],mus:["🎵","Música","#ec4899","#fff"],dep:["⚽","Deportes y ocio","#eab308","#1f2937"],
- emo:["😎","Adivina con emojis","#b45309","#fff"],mas:["⚖️","Más o menos","#64748b","#fff"],mim:["🎭","Mímica y gestos","#06b6d4","#fff"],dib:["✏️","Dibujo","#84cc16","#1f2937"],pro:["🚫","Palabras prohibidas","#ef4444","#fff"],rap:["⚡","Preguntas rápidas","#6366f1","#fff"],fam:["👨‍👩‍👧","Recuerdos de la familia","#f97316","#fff"]};
+ emo:["😎","Adivina con emojis","#b45309","#fff"],mas:["⚖️","Más o menos / V-F","#64748b","#fff"],mim:["🎭","Mímica y gestos","#06b6d4","#fff"],dib:["✏️","Dibujo","#84cc16","#1f2937"],pro:["🚫","Palabras prohibidas","#ef4444","#fff"],rap:["⚡","Preguntas rápidas","#6366f1","#fff"],fam:["👨‍👩‍👧","Recuerdos de la familia","#f97316","#fff"]};
 const WEDGE=["geo","cie","art","cin","mus","dep"],isT=c=>WEDGE.indexOf(c)>=0,isQ=c=>isT(c)||c=="mas"||c=="fam",isF=c=>c=="rap"||c=="emo",isP=c=>c=="mim"||c=="dib"||c=="pro";
 const NG=["emo","cin","mus","mim","dep","geo","pro","cie","art","mas","dib","dep","rap","cin","mus","geo","cie","art"];
 const NOACT={mim:"cin",dib:"art",pro:"mus"},dcat=c=>(S&&S.ac===0&&NOACT[c])||c;
@@ -151,8 +151,8 @@ const RULES_G=`<div class=rl>
 <li><b>Aciertas</b> → vuelves a tirar.</li>
 <li><b>Fallas o se acaba el tiempo</b> → pasa el turno.</li></ul>
 <h4>❓ Preguntas</h4><ul>
-<li><b>Test:</b> cuatro opciones y tres niveles (★ a ★★★), de 25 a 45 segundos.</li>
-<li><b>Más o menos:</b> dos opciones.</li>
+<li><b>Test:</b> cuatro opciones y tres niveles (★ a ★★★), de 25 a 45 segundos. La pantalla central lee en voz alta la pregunta y las respuestas.</li>
+<li><b>Más o menos y Verdadero/Falso:</b> dos opciones.</li>
 <li><b>👨‍👩‍👧 Familia:</b> recuerdos vuestros. No dan puntos ni gajos, pero cuentan para la racha y dan un veto.</li>
 <li><b>Mímica, dibujo, palabras prohibidas, rápidas y emojis:</b> solo ve la palabra quien actúa (lo elige el juego) y su equipo adivina.</li></ul>
 <h4>⭐ Gajos</h4><ul>
@@ -249,7 +249,7 @@ var FX={tick:function(){tone(260+Math.random()*320,0.05,"square",0.07);vib(12)},
  step:function(){tone(430+Math.random()*70,0.06,"triangle",0.1)},
  good:function(){[523,659,784,1047].forEach(function(f,i){tone(f,0.22,"triangle",0.2,i*0.11)});vib([80,60,80,60,160])},
  bad:function(){tone(220,0.25,"sawtooth",0.14);tone(165,0.45,"sawtooth",0.14,0.22);vib([350,80,350])}};
-document.addEventListener("pointerdown",function(){audio()},{passive:true});
+document.addEventListener("pointerdown",function(){audio();vozUnlock()},{passive:true});
 var endV=-1;
 function confetti(n){try{var cv=document.getElementById("cf");if(!cv){cv=document.createElement("canvas");cv.id="cf";cv.style.cssText="position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:8";document.body.appendChild(cv)}
  var W=cv.width=window.innerWidth,H=cv.height=window.innerHeight,x=cv.getContext("2d"),cols=["#f43f5e","#38bdf8","#4ade80","#facc15","#c084fc","#fb923c"],P=[];
@@ -261,6 +261,40 @@ function fxRes(s){
  if(s.ph=="end"&&s.v!=endV){endV=s.v;FX.win();confetti(160);return}
  if((s.ph!="res"&&s.ph!="spc")||s.v==resV)return;resV=s.v;
  if(R=="host"||s.cur==me){var ok=s.r&&s.r.ok;ok?FX.good():FX.bad();if(ok&&s.card&&s.card.w)confetti(90)}}
+
+// ---- Lectura en voz alta (solo la pantalla central; con el altavoz 🔇 no suena) ----
+var VOZ={k:"",n:0,name:"",on:1};
+try{VOZ.name=localStorage.getItem("tf-voz")||"";VOZ.on=localStorage.getItem("tf-voz-on")=="0"?0:1}catch(e){}
+var vozOK=function(){return typeof speechSynthesis!="undefined"&&typeof SpeechSynthesisUtterance!="undefined"};
+function vozList(){try{return speechSynthesis.getVoices().filter(function(v){return /^es/i.test(v.lang)})}catch(e){return[]}}
+function vozPick(){var l=vozList();if(!l.length)return null;var f=VOZ.name&&l.filter(function(v){return v.name==VOZ.name})[0];if(f)return f;
+ var es=l.filter(function(v){return /es[-_]ES/i.test(v.lang)});return (es.filter(function(v){return /natural|online|neural|google/i.test(v.name)})[0])||es[0]||l[0]}
+function vozStop(){VOZ.k="";VOZ.n++;try{if(vozOK())speechSynthesis.cancel()}catch(e){}}
+function vozSay(parts,key){
+ if(R!="host"||MUTE||!VOZ.on||!vozOK()||VOZ.k==key)return;
+ VOZ.k=key;var id=++VOZ.n,i=0;try{speechSynthesis.cancel()}catch(e){}
+ var go1=function(){if(VOZ.n!=id||i>=parts.length)return;var u=new SpeechSynthesisUtterance(parts[i++]),v=vozPick();if(v){u.voice=v;u.lang=v.lang}else u.lang="es-ES";u.rate=1;
+  u.onend=function(){setTimeout(go1,150)};u.onerror=function(){};try{speechSynthesis.speak(u)}catch(e){}};
+ setTimeout(go1,80)}
+// Qué se lee: la pregunta y las respuestas; en verdadero/falso solo la pregunta; las dinámicas de actuar no se leen
+function vozParts(q,o){var r=[q],x=(o||[]).filter(function(z){return z!=null});
+ if(x.length==2&&x.indexOf("Verdadero")>=0&&x.indexOf("Falso")>=0)return r;
+ if(x.length==2)return r.concat([x[0]+", o "+x[1]]);
+ return r.concat(x)}
+function vozCheck(s){
+ if(R!="host")return;var q=null,c=s.card,a=s.al,d=s.dq;
+ if(s.ph=="card"&&c&&isQ(c.c)&&c.q)q={k:"c|"+c.c+"|"+c.q,p:vozParts(c.q,c.o)};
+ else if(s.ph=="all"&&a&&a.q&&!a.done)q={k:"a|"+a.q,p:vozParts(a.q,a.o)};
+ else if(s.ph=="duel"&&d&&d.q&&!d.done&&!dvSpin(d))q={k:"d|"+d.rd+"|"+d.q,p:vozParts(d.q,d.o)};
+ if(q)vozSay(q.p,q.k);else if(VOZ.k)vozStop()}
+function vozUnlock(){try{if(R=="host"&&vozOK()&&!VOZ.u){VOZ.u=1;var u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}}catch(e){}}
+function vozLobby(){if(!vozOK())return"";var l=vozList();
+ return `<div class=p><h3>🗣️ Leer las preguntas en voz alta</h3><div class=sub>Solo suena en esta pantalla. Con el altavoz de arriba (🔇) se apaga todo el sonido.</div><button class="btn ${VOZ.on?"":"alt"}" id=vz>${VOZ.on?"✅ Activada · pulsa para desactivarla":"🚫 Desactivada · pulsa para activarla"}</button>`+
+ (l.length?`<label class=lb>Voz</label><select id=vzv>${l.map(function(v){return `<option value="${esc(v.name)}"${(vozPick()||{}).name==v.name?" selected":""}>${esc(v.name)} · ${esc(v.lang)}</option>`}).join("")}</select><button class="btn alt" id=vzt>▶ Probar la voz</button>`:`<div class=sub>Este navegador no tiene voces en español: no se leerá nada.</div>`)+`</div>`}
+function vozWire(){on("#vz",function(){VOZ.on=VOZ.on?0:1;try{localStorage.setItem("tf-voz-on",VOZ.on)}catch(e){}if(!VOZ.on)vozStop();host()});
+ var sl=document.getElementById("vzv");if(sl)sl.onchange=function(){VOZ.name=sl.value;try{localStorage.setItem("tf-voz",VOZ.name)}catch(e){}};
+ on("#vzt",function(){if(MUTE){MUTE=false;muteBtn()}VOZ.k="";vozSay(["¿Cuál es la capital de Extremadura?","Mérida","Cáceres","Badajoz","Plasencia"],"test"+Date.now())});}
+try{if(vozOK())speechSynthesis.onvoiceschanged=function(){if(S&&R=="host"&&S.ph=="lobby")host()}}catch(e){}
 function eqRender(keep){const P=document.getElementById("eqp");if(!P||!S)return;const s=S;
  P.innerHTML=`<div style="background:#1e1b4b;border:2px solid #a78bfa;border-radius:20px;padding:20px 24px;width:min(720px,94vw);max-height:90vh;overflow:auto;color:#fff;box-shadow:0 20px 60px #000a"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:24px">👥 Editar equipos</b><button class="btn alt" id=eqx style="padding:6px 14px;width:auto;margin:0">Cerrar ✖</button></div>
  <div class=sub style="margin-bottom:10px">Añade a quien llegue más tarde o quita a quien se vaya. Los cambios valen desde la siguiente prueba de actuar.</div>`+
@@ -275,7 +309,7 @@ function eqRender(keep){const P=document.getElementById("eqp");if(!P||!S)return;
  if(keep!=null){const q=P.querySelector('[data-in="'+keep+'"]');if(q)q.focus()}}
 function eqBtn(){var b=document.getElementById("eqb");if(R!="host"||!S||S.ph=="lobby"||S.ph=="end"){if(b)b.remove();return}
  if(!b){b=document.createElement("div");b.id="eqb";b.style.cssText="position:fixed;top:6px;right:52px;z-index:9;font-size:15px;font-weight:700;cursor:pointer;opacity:.8;padding:5px 12px;border-radius:999px;background:#ffffff26;color:#fff;user-select:none";b.textContent="👥 Equipos";b.onclick=()=>{if(document.getElementById("eqp"))return;const P=document.createElement("div");P.id="eqp";P.style.cssText="position:fixed;inset:0;z-index:20;background:#000a;display:flex;align-items:center;justify-content:center";document.body.appendChild(P);eqRender()};document.body.appendChild(b)}}
-function muteBtn(){var b=document.getElementById("mute");if(!b){b=document.createElement("div");b.id="mute";b.style.cssText="position:fixed;top:6px;right:8px;z-index:9;font-size:22px;cursor:pointer;opacity:.7;padding:4px 8px;user-select:none";b.onclick=function(){MUTE=!MUTE;try{localStorage.setItem("tf-mute",MUTE?"1":"0")}catch(e){}muteBtn();if(!MUTE)FX.tick()};document.body.appendChild(b)}b.textContent=MUTE?"🔇":"🔊"}
+function muteBtn(){var b=document.getElementById("mute");if(!b){b=document.createElement("div");b.id="mute";b.style.cssText="position:fixed;top:6px;right:8px;z-index:9;font-size:22px;cursor:pointer;opacity:.7;padding:4px 8px;user-select:none";b.onclick=function(){MUTE=!MUTE;try{localStorage.setItem("tf-mute",MUTE?"1":"0")}catch(e){}if(MUTE)vozStop();muteBtn();if(!MUTE)FX.tick()};document.body.appendChild(b)}b.textContent=MUTE?"🔇":"🔊"}
 muteBtn();
 function spin(el,f,cb,n){let i=0;el.classList.add("spin");const iv=setInterval(()=>{el.textContent=DICE[Math.floor(Math.random()*6)];FX.tick();if(++i>=n){clearInterval(iv);el.classList.remove("spin");el.textContent=DICE[f-1];FX.land();setTimeout(cb,700)}},90)}
 setInterval(()=>document.querySelectorAll(".cl").forEach(e=>{const r=Math.max(0,Math.ceil((+e.dataset.dl-(Date.now()+off))/1000));e.textContent="⏱️ "+r+" s";e.classList.toggle("low",r<=10);
@@ -460,7 +494,7 @@ function statsH(s){const st=s.st;if(!st||!st.t)return"";const T=s.t,L=[],nm=i=>t
  T.forEach((t,i)=>{const e=st.t[i];let b=null;Object.keys(e.c).forEach(k=>{const o=e.c[k][0],n=e.c[k][1];if(n>=2&&(!b||o/n>b.r||(o/n==b.r&&o>b.o)))b={k,o,n,r:o/n}});if(b&&CAT[b.k])L.push(`💪 ${nm(i)}: su fuerte, ${CAT[b.k][0]} ${CAT[b.k][1]} (${b.o}/${b.n})`)});
  if(st.m&&st.m.q)L.push(`💥 <b>La pregunta que se escapó:</b> ${esc(st.m.q)} → <b>${esc(st.m.a)}</b>`);
  return L.length?`<div class="p st"><h3>📈 Curiosidades de la partida</h3><ul>${L.map(x=>"<li>"+x+"</li>").join("")}</ul></div>`:""}
-function host(){const s=S;M.className=s.ph=="lobby"?"":"w";syncShown(s);eqBtn();
+function host(){const s=S;M.className=s.ph=="lobby"?"":"w";syncShown(s);eqBtn();vozCheck(s);
  if(s.ph=="lobby"){const j=s.t.filter(t=>t.j).length,ae=document.activeElement,af=ae&&ae.id=="lt"?1:0;
   M.innerHTML=`<h2>Entrad desde cada móvil en esta misma dirección y escribid el código:</h2><div class=big>${code}</div>
   <div class=p>${s.t.map((t,i)=>`<div><span class=tkb style="--tc:${COL[i]}">${t.j?tokOf(s,i):""}</span> ${t.j?`<b>${esc(t.n)}</b> · ${esc(t.mb.join(", ")||"sin participantes")}`:"<i>esperando equipo…</i>"}</div>`).join("")}</div>
@@ -468,7 +502,7 @@ function host(){const s=S;M.className=s.ph=="lobby"?"":"w";syncShown(s);eqBtn();
   <button class=btn id=st ${j<1?"disabled":""}>Empezar con ${j} equipo${j==1?"":"s"}</button>
   <div class=sub>Modo: <b>${s.mode=="oca"?"🪿 La Oca · "+s.goal+" casillas":"🧩 Clásico · "+s.goal+" gajos"}</b></div>
   <div class=p><h3>🎭 Pruebas de actuar</h3><div class=sub>Mímica, dibujo y palabras prohibidas. Desactívalas si algún equipo es de una sola persona o queréis una partida más corta (≈ 25 % menos). Esas casillas sacarán un test.</div><button class="btn ${s.ac===0?"alt":""}" id=ac>${s.ac===0?"🚫 Desactivadas · pulsa para activarlas":"✅ Activadas · pulsa para desactivarlas"}</button></div>
-  ${s.mode=="oca"?"":`<div class=p><h3>⚔️ Duelos</h3><div class=sub>De vez en cuando, al caer en una casilla de temática, dos equipos se juegan un gajo.</div><button class="btn ${s.dsw===0?"alt":""}" id=du>${s.dsw===0?"🚫 Desactivados · pulsa para activarlos":"✅ Activados · pulsa para desactivarlos"}</button></div>`}<details class=p><summary>📖 Cómo se juega</summary>${rules(s.mode)}</details>`;on("#st",()=>go("start"));on("#ac",()=>go("setac",s.ac===0?1:0));on("#du",()=>go("setdu",s.dsw===0?1:0));loteWire(af);return}
+  ${s.mode=="oca"?"":`<div class=p><h3>⚔️ Duelos</h3><div class=sub>De vez en cuando, al caer en una casilla de temática, dos equipos se juegan un gajo.</div><button class="btn ${s.dsw===0?"alt":""}" id=du>${s.dsw===0?"🚫 Desactivados · pulsa para activarlos":"✅ Activados · pulsa para desactivarlos"}</button></div>`}${vozLobby()}<details class=p><summary>📖 Cómo se juega</summary>${rules(s.mode)}</details>`;vozWire();on("#st",()=>go("start"));on("#ac",()=>go("setac",s.ac===0?1:0));on("#du",()=>go("setdu",s.dsw===0?1:0));loteWire(af);return}
  if(s.ph=="end"){M.innerHTML=podium(s)+statsH(s)+`<button class=btn id=rm>🔁 Revancha (mismos equipos, preguntas nuevas)</button><button class="btn alt" onclick="home()">Nueva partida</button>`;on("#rm",()=>go("rematch"));return}
  if((s.ph=="ann"||s.ph=="spc")&&prevPh=="roll"&&s.d&&animFor!=s.v){animFor=s.v;prevPh=s.ph;moveLock=true;setTimeout(()=>{moveLock=false},4500);   // el dado gira antes del anuncio
   const s2=Object.assign({},s,{ph:"roll",d:0,m:"🎲 ¡Tirando el dado!"});
