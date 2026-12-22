@@ -19,7 +19,7 @@ const TOK = ["🐶", "🐱", "🦊", "🐼", "🦁", "🐸", "🐙", "🦄", "�
 // MODO OCA: casillas del camino según la duración elegida (corta / normal / larga)
 const CATN = { geo: "🌍", cie: "🔬", art: "🎨", cin: "🎬", mus: "🎵", dep: "⚽" };
 const RACHA = 5, CM_MAX = 2;             // comodín: cada 5 aciertos seguidos se gana otro, y como mucho se guardan 2
-const FAM_PROB = 0.25;
+const FAM_PROB = 0.12;
 const FQ_TEAM = 5, FQ_MAX = 60;           // preguntas de la familia: máximo por equipo (desde el móvil) y en total (incluye las del lote cargado)                    // probabilidad de que una casilla normal saque una pregunta de la familia (si las hay)
 // VETO: quien acierta una pregunta de la familia gana un veto (máximo 1). Se usa en la pantalla de clasificación, justo antes de que juegue otro equipo: pierde ese turno.
 // No se puede vetar al mismo equipo dos turnos seguidos.
@@ -82,11 +82,13 @@ const bk0 = (c, l) => {
 };
 // Banco final: suma Banco8 y Banco9 (EXTRA8/EXTRA9) y quita las repetidas (mismo enunciado o palabra en la misma categoría; se queda la del nivel más bajo)
 const normQ = (c, x) => { let t = c == "mas" ? String(x) : String(x).split("|")[0]; if (c == "pro") t = t.split(":")[0]; return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\s.,;:¿?¡!"“”'’()\-–]+/g, " ").trim(); };
+// Rápidas: fuera las cuentas y las preguntas demasiado fáciles (quedan las de «Nombra N…» y poco más)
+const RAP_FACIL = /^¿(Cuánto|Cuántos|Cuántas|Qué mes|De qué color|Cuál es la capital de Francia|Cuál es la raíz)/;
 const bkCache = {};
 const bk = (c, l) => {
   if (!bkCache[c]) {
     const seen = {};
-    bkCache[c] = [1, 2, 3].map(L => bk0(c, L).concat((typeof EXTRA8 !== "undefined" && EXTRA8[c] && EXTRA8[c][L - 1]) || [], (typeof EXTRA9 !== "undefined" && EXTRA9[c] && EXTRA9[c][L - 1]) || [], (typeof EXTRA10 !== "undefined" && EXTRA10[c] && EXTRA10[c][L - 1]) || []).filter(x => { const k = normQ(c, x); if (seen[k]) return false; seen[k] = 1; return true; }));
+    bkCache[c] = [1, 2, 3].map(L => bk0(c, L).concat((typeof EXTRA8 !== "undefined" && EXTRA8[c] && EXTRA8[c][L - 1]) || [], (typeof EXTRA9 !== "undefined" && EXTRA9[c] && EXTRA9[c][L - 1]) || [], (typeof EXTRA10 !== "undefined" && EXTRA10[c] && EXTRA10[c][L - 1]) || [], (typeof EXTRA11 !== "undefined" && EXTRA11[c] && EXTRA11[c][L - 1]) || []).filter(x => c != "rap" || !RAP_FACIL.test(String(x))).filter(x => { const k = normQ(c, x); if (seen[k]) return false; seen[k] = 1; return true; }));
   }
   return bkCache[c][l - 1];
 };
@@ -197,7 +199,7 @@ function getState(c, me, v) {
     du = { ch: d.ch, rv: d.rv, cand: d.cand || [], sp0: d.sp0 || 0, sp1: d.sp1 || 0, w: d.w, rd: d.rd, l: d.l || 1, nr: DUEL_ROUNDS, rdy: Object.keys(d.rdy).map(Number), mr: me >= 0 && !!d.rdy[me], ask: d.ord ? d.ord[d.sq] : d.ch, sq: d.sq || 0, pv: d.pv || null, t0: d.t0, dl: d.dl, done: d.done, win: d.win, kind: d.kind, fin: d.fin, note: d.note || "", ansd: Object.keys(d.a).map(Number), mine: me >= 0 && d.a[me] ? d.a[me].r : null, res: d.done ? d.res : null };
     if (d.w >= 0 && ((d.t0 && now >= d.t0) || d.done)) { const it = bk(WEDGE[d.w], d.l)[d.qi].split("|"); du.q = it[0]; du.o = d.o.map(j => it[1 + j]); if (d.done) du.rc = d.o.indexOf(0); }
   }
-  return { v: s.v, now: Date.now(), ac: s.ac === 0 ? 0 : 1, th: s.th === 0 ? 0 : 1, du: duelOn(s) ? 1 : 0, dsw: s.du === 0 ? 0 : 1, dq: du, al: al, goal: s.goal || 6, mode: s.mode || "gajos", sp: s.sp || null, mv: s.mv || null, mvt: s.mvt, ph: s.ph, cur: s.cur, m: s.m, d: s.d, r: s.r, win: s.win, rk: s.rk, t: s.t, card: card, pv: pv, vk: canVeto(s, me) ? 1 : 0, vwin: vwin(s) ? 1 : 0, ts: s.ts || 0, vet: s.ph == "vet" ? (s.vet || null) : null, fqn: (s.fq || []).length, lote: s.lote || "", fqm: (me >= 0 && s.ph == "lobby") ? (s.fq || []).map((q, i) => (s.fqa || [])[i] === me ? { i: i, q: q } : null).filter(Boolean) : null, st: s.ph == "end" && s.st ? { t: s.st, f: s.sm && s.sm.f, m: s.sm && s.sm.m } : null };
+  return { v: s.v, now: Date.now(), ac: s.ac === 0 ? 0 : 1, th: s.th === 0 ? 0 : 1, md: s.md === 0 ? 0 : 1, rt: s.rt || 0, du: duelOn(s) ? 1 : 0, dsw: s.du === 0 ? 0 : 1, dq: du, al: al, goal: s.goal || 6, mode: s.mode || "gajos", sp: s.sp || null, mv: s.mv || null, mvt: s.mvt, ph: s.ph, cur: s.cur, m: s.m, d: s.d, r: s.r, win: s.win, rk: s.rk, t: s.t, card: card, pv: pv, vk: canVeto(s, me) ? 1 : 0, vwin: vwin(s) ? 1 : 0, ts: s.ts || 0, vet: s.ph == "vet" ? (s.vet || null) : null, fqn: (s.fq || []).length, lote: s.lote || "", fqm: (me >= 0 && s.ph == "lobby") ? (s.fq || []).map((q, i) => (s.fqa || [])[i] === me ? { i: i, q: q } : null).filter(Boolean) : null, st: s.ph == "end" && s.st ? { t: s.st, f: s.sm && s.sm.f, m: s.sm && s.sm.m } : null };
 }
 
 // Saca una carta sin repetir dentro de la partida (s.u guarda las ya usadas)
@@ -377,7 +379,7 @@ function act(c, me, a, x) {
     } else if (mine && a == "roll" && s.ph == "roll") {
       if (s.lv === s.cur) s.lv = -1;                                      // ya ha jugado su turno después del veto
       s.d = 1 + Math.floor(Math.random() * 6);
-      s.m = p.n + " saca un " + s.d; s.sp = null; s.mv = null; s.mvt = s.cur;
+      s.m = p.n + " saca un " + s.d; s.sp = null; s.mv = null; s.mvt = s.cur; s.md = 0; s.rt = Date.now();   // md: la pantalla central avisa cuando la ficha ha llegado
       if (oca) {
         p.p = Math.min(p.p + s.d, s.goal);
         s.mv = [p.p];                                                    // recorrido de la ficha: primero la casilla donde cae…
@@ -447,7 +449,9 @@ function act(c, me, a, x) {
       resolveAll(s);
     } else if (a == "go" && s.ph == "all" && s.al && s.al.done) {
       s.al = null; s.ph = "roll"; s.m = "";
-    } else if ((mine || me == -1) && a == "ready" && s.ph == "ann") {
+    } else if (me == -1 && a == "mvdone" && (s.ph == "ann" || s.ph == "spc" || s.ph == "duel") && s.md === 0) {
+      s.md = 1;                                                          // la ficha ya ha llegado a su casilla
+    } else if ((mine || me == -1) && a == "ready" && s.ph == "ann" && (s.md !== 0 || Date.now() > (s.rt || 0) + 14000)) {
       s.ph = "card";
       if (isQ(k.c)) { k.dl = Date.now() + (k.c == "mas" ? TQ_MAS : TQ[k.l]) * 1000; k.t0 = Date.now(); }   // tiempo límite en las de opciones
     } else if (mine && a == "reveal" && s.ph == "card" && !isQ(k.c) && !k.rv) {
