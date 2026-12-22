@@ -197,7 +197,7 @@ function getState(c, me, v) {
     du = { ch: d.ch, rv: d.rv, cand: d.cand || [], sp0: d.sp0 || 0, sp1: d.sp1 || 0, w: d.w, rd: d.rd, l: d.l || 1, nr: DUEL_ROUNDS, rdy: Object.keys(d.rdy).map(Number), mr: me >= 0 && !!d.rdy[me], ask: d.ord ? d.ord[d.sq] : d.ch, sq: d.sq || 0, pv: d.pv || null, t0: d.t0, dl: d.dl, done: d.done, win: d.win, kind: d.kind, fin: d.fin, note: d.note || "", ansd: Object.keys(d.a).map(Number), mine: me >= 0 && d.a[me] ? d.a[me].r : null, res: d.done ? d.res : null };
     if (d.w >= 0 && ((d.t0 && now >= d.t0) || d.done)) { const it = bk(WEDGE[d.w], d.l)[d.qi].split("|"); du.q = it[0]; du.o = d.o.map(j => it[1 + j]); if (d.done) du.rc = d.o.indexOf(0); }
   }
-  return { v: s.v, now: Date.now(), ac: s.ac === 0 ? 0 : 1, du: duelOn(s) ? 1 : 0, dsw: s.du === 0 ? 0 : 1, dq: du, al: al, goal: s.goal || 6, mode: s.mode || "gajos", sp: s.sp || null, mv: s.mv || null, mvt: s.mvt, ph: s.ph, cur: s.cur, m: s.m, d: s.d, r: s.r, win: s.win, rk: s.rk, t: s.t, card: card, pv: pv, vk: canVeto(s, me) ? 1 : 0, vwin: vwin(s) ? 1 : 0, ts: s.ts || 0, vet: s.ph == "vet" ? (s.vet || null) : null, fqn: (s.fq || []).length, lote: s.lote || "", fqm: (me >= 0 && s.ph == "lobby") ? (s.fq || []).map((q, i) => (s.fqa || [])[i] === me ? { i: i, q: q } : null).filter(Boolean) : null, st: s.ph == "end" && s.st ? { t: s.st, f: s.sm && s.sm.f, m: s.sm && s.sm.m } : null };
+  return { v: s.v, now: Date.now(), ac: s.ac === 0 ? 0 : 1, th: s.th === 0 ? 0 : 1, du: duelOn(s) ? 1 : 0, dsw: s.du === 0 ? 0 : 1, dq: du, al: al, goal: s.goal || 6, mode: s.mode || "gajos", sp: s.sp || null, mv: s.mv || null, mvt: s.mvt, ph: s.ph, cur: s.cur, m: s.m, d: s.d, r: s.r, win: s.win, rk: s.rk, t: s.t, card: card, pv: pv, vk: canVeto(s, me) ? 1 : 0, vwin: vwin(s) ? 1 : 0, ts: s.ts || 0, vet: s.ph == "vet" ? (s.vet || null) : null, fqn: (s.fq || []).length, lote: s.lote || "", fqm: (me >= 0 && s.ph == "lobby") ? (s.fq || []).map((q, i) => (s.fqa || [])[i] === me ? { i: i, q: q } : null).filter(Boolean) : null, st: s.ph == "end" && s.st ? { t: s.st, f: s.sm && s.sm.f, m: s.sm && s.sm.m } : null };
 }
 
 // Saca una carta sin repetir dentro de la partida (s.u guarda las ya usadas)
@@ -419,6 +419,8 @@ function act(c, me, a, x) {
       s.ac = x ? 1 : 0;
     } else if (me == -1 && a == "setdu" && s.ph == "lobby") {
       s.du = x ? 1 : 0;
+    } else if (me == -1 && a == "setth" && s.ph == "lobby") {
+      s.th = x ? 1 : 0;                                                  // estilo: 1 navideño, 0 clásico
     } else if (s.ph == "duel" && s.dq && !s.dq.done && s.dq.w >= 0 && !s.dq.t0 && Date.now() >= s.dq.sp1 - 300 && a == "drdy" && (me == s.dq.ch || me == s.dq.rv)) {
       s.dq.rdy[me] = 1;
       if (s.dq.rdy[s.dq.ch] && s.dq.rdy[s.dq.rv]) { s.dq.t0 = Date.now() + DUEL_PRE * 1000; s.dq.dl = s.dq.t0 + DUEL_T * 1000; }
