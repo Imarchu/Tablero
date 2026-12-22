@@ -103,7 +103,7 @@ function doGet() {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
-function newStats(n) { return Array.from({ length: n }, () => ({ n: 0, k: 0, b: 0, c: {} })); }
+function newStats(n) { return Array.from({ length: n }, () => ({ n: 0, k: 0, b: 0, c: {}, dw: 0, vu: 0 })); }
 // Estadísticas para la pantalla final
 function rec(s, ti, k, ok, ms) {
   if (!s.st) { s.st = newStats(s.n); s.sm = { f: null, m: null }; }
@@ -251,6 +251,7 @@ function startDuel(s, w) {
 }
 function duelEnd(s, win, kind, msg) {
   const d = s.dq; d.done = 1; d.win = win; d.kind = kind; s.m = msg;
+  if (win >= 0 && s.st && s.st[win]) s.st[win].dw = (s.st[win].dw || 0) + 1;      // premio «Gladiadores»
   const goal = s.goal || 6;
   [d.ch, d.rv].forEach(i => { if (s.t[i].w.reduce((q, z) => q + z, 0) >= goal) d.fin = i; });
 }
@@ -502,6 +503,7 @@ function act(c, me, a, x) {
       }
     } else if (a == "veto" && canVeto(s, me)) {                            // un equipo veta al que va ganando: pierde el turno
       const by = s.t[me]; by.vt--; s.lv = s.cur; s.vet = { by: me, to: s.cur };
+      if (s.st && s.st[me]) s.st[me].vu = (s.st[me].vu || 0) + 1;                   // premio «Los vetadores»
       s.m = "🚫 " + by.n + " veta a " + p.n + ": ¡pierde el turno!";
       s.card = null; s.r = null; s.d = 0; s.sp = null; s.mv = null;
       s.cur = nextCur(s, s.cur); s.ph = "vet"; s.rd = (s.rd || 0) + 1;
