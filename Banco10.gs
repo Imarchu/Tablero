@@ -270,3 +270,73 @@ const EXTRA10 = {
      "¿Qué científica española descubrió una ADN polimerasa muy usada en biotecnología?|Margarita Salas|Rosalind Franklin|Marie Curie|Rita Levi-Montalcini",
      "¿Cómo se llama el volcán de La Palma que entró en erupción en 2021?|Cumbre Vieja|Teide|Timanfaya|Montaña Roja"]]
 };
+
+/** BANCO 11 · RÁPIDAS (respuesta libre): "Nombra N…" con nivel; sustituye a las cuentas y preguntas demasiado fáciles. Formato: "pregunta|ejemplos de respuesta". */
+const EXTRA11 = {
+  rap: [
+    [ // nivel 1
+      "Nombra 3 ríos de España|Ebro, Tajo, Duero…",
+      "Nombra 3 capitales europeas|París, Roma, Berlín…",
+      "Nombra 3 países de América|México, Brasil, Chile…",
+      "Nombra 3 ciudades de Italia|Roma, Milán, Venecia…",
+      "Nombra 3 equipos de LaLiga|Real Madrid, Barça, Sevilla…",
+      "Nombra 3 océanos|Atlántico, Pacífico, Índico…",
+      "Nombra 3 planetas del sistema solar|Marte, Venus, Júpiter…",
+      "Nombra 3 cantantes españoles|Rosalía, Alejandro Sanz, Estopa…",
+      "Nombra 3 personajes de Disney|Mickey, Simba, Elsa…",
+      "Nombra 3 dulces típicos de Navidad|Turrón, polvorones, mazapán…",
+      "Nombra 3 comunidades autónomas|Galicia, Andalucía, Aragón…",
+      "Nombra 3 islas españolas|Mallorca, Tenerife, Ibiza…",
+      "Nombra 3 personajes de Harry Potter|Harry, Hermione, Ron…",
+      "Nombra 3 tenistas famosos|Nadal, Federer, Djokovic…",
+      "Nombra 3 monumentos famosos del mundo|Torre Eiffel, Coliseo, Taj Mahal…",
+      "Nombra 3 pintores famosos|Picasso, Dalí, Velázquez…",
+      "Nombra 3 provincias de Castilla y León|León, Burgos, Valladolid…",
+      "Nombra 3 animales marinos|Delfín, tiburón, pulpo…"
+    ],
+    [ // nivel 2
+      "Nombra 5 países de América|México, Argentina, Chile, Perú, Colombia…",
+      "Nombra 5 países de Asia|China, Japón, India, Tailandia, Corea…",
+      "Nombra 4 comunidades autónomas con costa|Galicia, Cantabria, Andalucía, Cataluña…",
+      "Nombra 5 provincias de Andalucía|Sevilla, Málaga, Cádiz, Granada, Córdoba…",
+      "Nombra 4 islas Canarias|Tenerife, Gran Canaria, Lanzarote, Fuerteventura…",
+      "Nombra 4 ganadores del Balón de Oro|Messi, Cristiano, Modrić, Benzema…",
+      "Nombra 4 escritores españoles|Cervantes, Lorca, Machado, Unamuno…",
+      "Nombra 5 películas de Pixar|Toy Story, Up, Coco, Wall·E, Cars…",
+      "Nombra 4 personajes de Los Simpson|Homer, Marge, Bart, Lisa…",
+      "Nombra 4 músculos del cuerpo|Bíceps, tríceps, glúteo, cuádriceps…",
+      "Nombra 4 selecciones campeonas del mundo de fútbol|Brasil, Alemania, Argentina, España…",
+      "Nombra 4 mares|Mediterráneo, Cantábrico, Caribe, Báltico…",
+      "Nombra 5 instrumentos de una orquesta|Violín, flauta, trompeta, arpa, timbal…",
+      "Nombra 4 ciudades de Estados Unidos|Nueva York, Los Ángeles, Chicago, Miami…",
+      "Nombra 4 deportes que se practiquen en el agua|Natación, waterpolo, vela, saltos…",
+      "Nombra 4 presidentes del Gobierno de España|Suárez, Felipe González, Aznar, Zapatero…",
+      "Nombra 4 villancicos|Campana sobre campana, Los peces en el río, Noche de paz…",
+      "Nombra 4 equipos de la Premier League|Liverpool, Chelsea, Arsenal, Manchester City…",
+      "Nombra 5 animales de la sabana africana|León, elefante, jirafa, cebra, rinoceronte…",
+      "Nombra 5 provincias de Castilla y León|León, Burgos, Salamanca, Zamora, Segovia…"
+    ],
+    [ // nivel 3
+      "Nombra 6 países de América|México, Argentina, Chile, Perú, Colombia, Cuba…",
+      "Nombra 5 capitales de países de América|Buenos Aires, Lima, Bogotá, Santiago, Montevideo…",
+      "Nombra 5 ríos europeos|Rin, Danubio, Sena, Támesis, Po…",
+      "Nombra 5 países de Europa del Este|Polonia, Rumanía, Ucrania, Hungría, Bulgaria…",
+      "Nombra 4 premios Nobel españoles|Ramón y Cajal, Cela, Severo Ochoa, Echegaray, Juan Ramón Jiménez…",
+      "Nombra 5 cordilleras del mundo|Alpes, Pirineos, Andes, Himalaya, Rocosas…",
+      "Nombra 4 desiertos del mundo|Sáhara, Gobi, Kalahari, Atacama, Arabia…",
+      "Nombra 5 directores de cine famosos|Spielberg, Tarantino, Scorsese, Almodóvar, Nolan…",
+      "Nombra 4 campeones del mundo de Fórmula 1|Hamilton, Schumacher, Verstappen, Alonso, Senna…",
+      "Nombra 5 monedas del mundo|Euro, dólar, yen, libra, franco suizo…",
+      "Nombra 4 lagos del mundo|Titicaca, Superior, Victoria, Baikal, Como…",
+      "Nombra 5 compositores clásicos|Mozart, Beethoven, Bach, Chopin, Vivaldi…",
+      "Nombra 5 reyes o reinas de España|Isabel II, Felipe II, Carlos III, Alfonso XIII, Felipe VI…",
+      "Nombra 4 países que hagan frontera con Francia|España, Italia, Alemania, Bélgica, Suiza…",
+      "Nombra 4 países que acaben en «-stán»|Kazajistán, Afganistán, Pakistán, Uzbekistán…",
+      "Nombra 4 monumentos de España Patrimonio de la Humanidad|Alhambra, Sagrada Familia, Mezquita de Córdoba, Acueducto de Segovia…",
+      "Nombra 5 jugadores de la selección española campeona del mundo en 2010|Iniesta, Casillas, Xavi, Villa, Puyol, Ramos…",
+      "Nombra 4 obras de Shakespeare|Hamlet, Macbeth, Otelo, Romeo y Julieta…",
+      "Nombra 6 provincias de Castilla y León|León, Burgos, Salamanca, Zamora, Segovia, Soria, Ávila, Palencia, Valladolid…",
+      "Nombra 5 países de África|Egipto, Kenia, Nigeria, Marruecos, Sudáfrica…"
+    ]
+  ]
+};
